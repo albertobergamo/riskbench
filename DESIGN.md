@@ -1,6 +1,6 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026. This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2 section and milestone numbering added the same day, before M2 code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -23,9 +23,10 @@ risk-management or model-validation function uses a challenger model. Typical us
 | M | Function | Definition (numerics are binding) |
 |---|---|---|
 | M1 | `cov_model(returns, method, lambda = 0.94, ridge = 0)` | `returns`: numeric T x N matrix, no NA/Inf, T >= 2, N >= 2 (N >= 1 for `"sample"` and `"ewma"`). Methods below. `ridge * I` is added to every method's output. Output: symmetric N x N matrix, dimnames from `colnames(returns)`, attribute `"method"`; LW methods also carry `"shrinkage"` (the intensity delta); `"ewma"` carries `"lambda"`. |
-| M2 | `var_parametric()`, `var_historical()`, `es_*()`, `backtest_var()` | specified at M2 (Kupiec LR_uc, Christoffersen LR_ind and LR_cc with asymptotic and Monte Carlo p-values, CESR 4/250 flag, Basel zones verified against the BCBS text) |
-| M3 | `ucits_gmv()` | exact minimum-variance under 5/10/40 by branch-and-bound (quadprog node QPs), specified at M3 |
-| M4 | `validation_report()` | specified at M4 |
+| M2 | `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`, `var_forecast()` | see "M2 VaR, ES and rolling forecasts" below |
+| M3 | `backtest_var()`, `basel_zone()` | Kupiec LR_uc with exact binomial p-value, Christoffersen LR_ind and LR_cc with asymptotic and Monte Carlo p-values, CESR 4/250 flag, Basel zones verified against the BCBS text; specified at M3 |
+| M4 | `ucits_gmv()` | exact minimum-variance under 5/10/40 by branch-and-bound (quadprog node QPs), specified at M4 |
+| M5 | `validation_report()` | specified at M5 |
 
 ### M1 covariance methods (x_t = row t of `returns`, t = 1..T, row T the most recent)
 - `"sample"`: `stats::cov` (denominator T - 1).
@@ -39,6 +40,27 @@ risk-management or model-validation function uses a challenger model. Typical us
 - `"rmt_clip"`: correlation of the T - 1 sample covariance; eigenvalues at or below (1 + sqrt(N/T))^2 replaced by their mean;
   matrix rebuilt, rescaled to unit diagonal, mapped back with the sample standard deviations.
 
+
+### M2 VaR, ES and rolling forecasts (losses are positive numbers)
+- `var_parametric(sigma, weights, level = 0.99, horizon = 1, mu = NULL)`: sigma_p = sqrt(w' sigma w); z = qnorm(level);
+  VaR = z sigma_p sqrt(horizon) - horizon w'mu (mu = NULL means 0). Normal returns, square-root-of-time scaling (stated in
+  the docs as an assumption). `sigma` numeric N x N, finite, symmetric within 1e-12 relative; `weights` finite, length N;
+  `mu` NULL or finite, length N; `level` single number in (0.5, 1); `horizon` single finite number > 0.
+  w' sigma w below 0 by more than 1e-12 * max|sigma| is an error; between that and 0 it is set to 0.
+- `es_parametric(...)`, same arguments: ES = sigma_p sqrt(horizon) dnorm(z) / (1 - level) - horizon w'mu.
+- `var_historical(returns, level = 0.99)`: minus the type-1 empirical quantile at `round(1 - level, 12)` (no
+  interpolation; same convention as ucitsfolio). `es_historical()`: minus the mean of the returns at or below that quantile.
+  `returns` a non-empty finite numeric vector; `level` in (0, 1).
+- `var_forecast(returns, weights, window, type = c("parametric", "historical"), method = "ewma", level = 0.99,
+  lambda = 0.94, ridge = 0)`: one-step-ahead forecasts without look-ahead. For k = 1..K, K = T - window, t = window + k:
+  history = rows (t - window)..(t - 1); w_k = `weights` (a length-N vector, constant) or row k of a K x N matrix;
+  parametric: VaR_t = var_parametric(cov_model(history, method, lambda, ridge), w_k, level) (mu 0, horizon 1);
+  historical: VaR_t = var_historical(history %*% w_k, level); realised_t = sum(returns[t, ] * w_k);
+  exception_t = realised_t < -VaR_t (strict). `window` integer >= 2 and < T. `method`, `lambda` and `ridge` are used
+  only by "parametric". Returns a data.frame with columns `index` (t), `realised`, `var`, `exception`, plus `label`
+  (the rownames of `returns` at t) when `returns` has rownames; attributes `type`, `method` (NA for historical),
+  `level`, `window`. Portfolio returns are aggregated linearly (w'r), exact for simple returns.
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -49,8 +71,10 @@ risk-management or model-validation function uses a challenger model. Typical us
 
 ## 5. Milestones and DONE lines
 - M1 covariance models — DONE when fixtures match (tolerance 1e-10), properties pass, all M1 mutants killed, check clean.
-- M2 VaR, ES and backtests. M3 exact UCITS GMV. M4 validation report. M5 vignette "A VaR challenger in practice", README,
-  NEWS, version 0.1.0. M6 audit (coverage, mutant table, claims against evidence).
+- M2 VaR, ES and rolling forecasts — DONE when fixtures match (1e-12 point values, 1e-10 forecasts), the no-look-ahead
+  property holds, all M2 mutants killed, check clean.
+- M3 backtests. M4 exact UCITS GMV. M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
+  version 0.1.0. M7 audit (coverage, mutant table, claims against evidence).
 
 ## 6. Provenance
 Reference code: Tesi_Trading repository (branch thesis-mark2.0), python_scripts/cov_estimators.py, checks/ref_covCor.py,
