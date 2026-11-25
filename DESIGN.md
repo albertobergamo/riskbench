@@ -1,6 +1,6 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2 and M3 sections and milestone numbering added the same day, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -25,7 +25,7 @@ risk-management or model-validation function uses a challenger model. Typical us
 | M1 | `cov_model(returns, method, lambda = 0.94, ridge = 0)` | `returns`: numeric T x N matrix, no NA/Inf, T >= 2, N >= 2 (N >= 1 for `"sample"` and `"ewma"`). Methods below. `ridge * I` is added to every method's output. Output: symmetric N x N matrix, dimnames from `colnames(returns)`, attribute `"method"`; LW methods also carry `"shrinkage"` (the intensity delta); `"ewma"` carries `"lambda"`. |
 | M2 | `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`, `var_forecast()` | see "M2 VaR, ES and rolling forecasts" below |
 | M3 | `backtest_var()`, `basel_zone()` | Kupiec LR_uc with exact binomial p-value, Christoffersen LR_ind and LR_cc with asymptotic and Monte Carlo p-values, CESR 4/250 flag, Basel zones verified against the BCBS text; specified at M3 |
-| M4 | `ucits_gmv()` | exact minimum-variance under 5/10/40 by branch-and-bound (quadprog node QPs), specified at M4 |
+| M4 | `ucits_gmv()`, `ucits_compliance()` | see "M4 exact UCITS 5/10/40 minimum-variance portfolio" below |
 | M5 | `validation_report()` | specified at M5 |
 
 ### M1 covariance methods (x_t = row t of `returns`, t = 1..T, row T the most recent)
@@ -86,6 +86,41 @@ risk-management or model-validation function uses a challenger model. Typical us
   green 0-4 (plus factor 0), yellow 5 (0.40), 6 (0.50), 7 (0.65), 8 (0.75), 9 (0.85), red 10 or more (1.00).
   Returns list(zone, plus_factor).
 
+### M4 exact UCITS 5/10/40 minimum-variance portfolio (issuer level)
+- `ucits_gmv(sigma, issuers = NULL, upper = 1, single = 0.05, max = 0.10, aggregate = 0.40)` solves
+  min w' sigma w s.t. sum w = 1, 0 <= w_i <= upper_i, issuer exposures e_g = sum_{i in g} w_i <= max, and the sum of
+  the exposures above `single` at most `aggregate`. `sigma`: finite, symmetric within 1e-12 relative, positive definite
+  (else an error suggesting `cov_model(..., ridge = )`). `issuers`: NULL (each asset its own issuer) or a length-N vector
+  without NA, compared as character. `upper`: one number or length N, each in (0, 1]. 0 < single < max <= 1,
+  0 < aggregate <= 1.
+- Algorithm (binding; constants TOL = 1e-9, SLACK = 1e-11, EPS = 1e-10, MAX_NODES = 200000): work on
+  S = sigma / mean(diag(sigma)). Issuer states: small (e_g <= single), big (e_g <= max, counted in the aggregate), free
+  (e_g <= max, counted through s_g >= e_g - single, s_g >= 0). An issuer with min(sum of its `upper`, max) <=
+  single + 1e-15 starts small, the others free. Node relaxation: QP in (w, s) with Hessian blockdiag(2 S, EPS I),
+  constraints sum w = 1 (equality), 0 <= w_i <= upper_i + SLACK, e_g <= ub_g + SLACK with ub_g = single (small) or max
+  (big, free), s_g >= 0, s_g >= e_g - single (free) or s_g <= 0 (small, big),
+  sum_{big} e_g + sum_{free} s_g <= aggregate + SLACK; solved by `quadprog::solve.QP`; an error from solve.QP means the
+  node is infeasible (it may also be declared infeasible without calling solve.QP when
+  sum_i min(upper_i + SLACK, ub_{g(i)} + SLACK) < 1 - 1e-12 or sum_g (ub_g + SLACK) < 1 - 1e-12).
+  Best-first by node objective (ties by creation order); a child is queued only if its objective is < best.
+  `nodes` = number of nodes taken from the queue. Skip a taken node whose objective is >= best - 1e-13 max(1, |best|).
+  A node whose solution has sum_{e_g > single + TOL} e_g <= aggregate + TOL and max e_g <= max + TOL is the incumbent for its subtree. Otherwise branch on the free issuer with the largest exposure
+  above single + TOL: child "big" first, then "small"; if there is none, stop with a numerical-failure error. More than
+  MAX_NODES nodes is an error. No incumbent (or an infeasible root) is the error "no portfolio satisfies the
+  constraints". Polish: with B = issuers whose incumbent exposure exceeds single + TOL, solve the exact QP (no SLACK, no
+  s): bounds, e_g <= max for g in B and <= single otherwise, sum_{g in B} e_g <= aggregate; keep the incumbent only if
+  solve.QP fails. Finally clip to [0, upper] and divide by the sum.
+- Value: the weight vector (names from colnames(sigma)) with attributes `exposures` (named by issuer, in order of first
+  appearance), `large_share`, `objective` (w' sigma w on the unscaled sigma), `nodes`, and `binding`: TRUE when the
+  capped minimum-variance portfolio (same problem without the aggregate rule) violates the aggregate rule.
+- `ucits_compliance(weights, issuers = NULL, single = 0.05, max = 0.10, aggregate = 0.40, tol = 1e-9)`: list with
+  `exposures` (named), `large_share` (sum of exposures > single + tol), `max_exposure`, and `compliant`
+  (max_exposure <= max + tol, large_share <= aggregate + tol, all weights >= -tol, |sum - 1| <= tol). An exposure exactly
+  equal to `single` is not large.
+- Validation evidence: the reference (tools/fixtures/ucits_ref.py) equals the Tesi_Trading asset-level branch-and-bound
+  for one asset per issuer, brute force over every admissible set of large issuers (16-18 issuers, with per-asset caps)
+  and SCIP on the same support.
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -101,7 +136,9 @@ risk-management or model-validation function uses a challenger model. Typical us
 - M3 backtests — DONE when deterministic fixture values match (1e-9 relative, absolute near 0), Monte Carlo p-values
   are within 4 standard errors (+ 2/n_sim) of the 200,000-draw references, the seed leaves the caller's random stream
   unchanged, all M3 mutants killed, check clean.
-- M4 exact UCITS GMV. M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
+- M4 exact UCITS GMV — DONE when fixture weights match (1e-8) with objectives (1e-10 relative), an in-R brute force
+  agrees, infeasibility is reported, all M4 mutants killed, check clean.
+- M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
   version 0.1.0. M7 audit (coverage, mutant table, claims against evidence).
 
 ## 6. Provenance
