@@ -1,0 +1,6 @@
+^tools$
+^AGENTS\.md$
+^DESIGN\.md$
+^\.Rproj\.user$
+^.*\.Rproj$
+^\.DS_Store$
