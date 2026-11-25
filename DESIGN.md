@@ -113,6 +113,8 @@ risk-management or model-validation function uses a challenger model. Typical us
 - Value: the weight vector (names from colnames(sigma)) with attributes `exposures` (named by issuer, in order of first
   appearance), `large_share`, `objective` (w' sigma w on the unscaled sigma), `nodes`, and `binding`: TRUE when the
   capped minimum-variance portfolio (same problem without the aggregate rule) violates the aggregate rule.
+  Post-condition (added at the M4 code review): before returning, a check that |sum w - 1|, -min w, max e_g - max and
+  the large share - aggregate are all <= 1e-8 stops with a numerical-failure error otherwise.
 - `ucits_compliance(weights, issuers = NULL, single = 0.05, max = 0.10, aggregate = 0.40, tol = 1e-9)`: list with
   `exposures` (named), `large_share` (sum of exposures > single + tol), `max_exposure`, and `compliant`
   (max_exposure <= max + tol, large_share <= aggregate + tol, all weights >= -tol, |sum - 1| <= tol). An exposure exactly
