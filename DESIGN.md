@@ -1,6 +1,6 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2 section and milestone numbering added the same day, before M2 code). This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2 and M3 sections and milestone numbering added the same day, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -61,6 +61,31 @@ risk-management or model-validation function uses a challenger model. Typical us
   (the rownames of `returns` at t) when `returns` has rownames; attributes `type`, `method` (NA for historical),
   `level`, `window`. Portfolio returns are aggregated linearly (w'r), exact for simple returns.
 
+### M3 backtests (exceptions: realised return strictly below minus VaR)
+- `backtest_var(x, level = NULL, n_sim = 9999, seed = 1)`. `x`: a logical vector of exceptions (no NA, length >= 2) or
+  a data.frame returned by `var_forecast()` (its logical column `exception` is used; when `level` is NULL it is taken
+  from the attribute "level"). `level`: single number in (0, 1), required for a vector. `n_sim`: single integer-valued
+  number >= 99. `seed`: NULL (use the current random stream) or a single finite number; when not NULL the generator is
+  seeded for the computation and the caller's random state is restored afterwards. p = 1 - level, n, x = number of
+  exceptions, rate = x / n, expected = n p.
+  - Kupiec: LR_uc = -2 [(n - x) ln(1 - p) + x ln p - (n - x) ln(1 - x/n) - x ln(x/n)], with 0 ln 0 = 0;
+    `p_asymptotic` = chi-squared(1) upper tail; `p_exact` = sum of dbinom(k, n, p) over k = 0..n with
+    LR_uc(k) >= LR_uc(x) - 1e-12.
+  - Christoffersen: transition counts n00, n01, n10, n11 over t = 2..n; pi01 = n01/(n00 + n01), pi11 = n11/(n10 + n11)
+    (0 when the denominator is 0), pi = (n01 + n11)/(n - 1); LR_ind = -2 [ln L(pi) - ln L(pi01, pi11)] with 0 ln 0 = 0,
+    and LR_ind = 0 when n01 + n11 = 0 or n00 + n10 = 0; LR_cc = LR_uc + LR_ind; asymptotic p-values chi-squared(1) and
+    chi-squared(2).
+  - Monte Carlo p-values: first n_sim iid Bernoulli(p) sequences of length n (for LR_cc), then n_sim iid Bernoulli(x/n)
+    sequences (for LR_ind); p_mc = (1 + #{LR* >= LR - 1e-12}) / (n_sim + 1); `p_ind_mc` is NA when x = 0 or x = n.
+  - CESR/10-788: only when level = 0.99 (within 1e-12) and n >= 250: exceptions among the last 250 observations and
+    `breach` = that count > 4; otherwise NA. Basel: same applicability, zone and plus factor of that count.
+  - Value: a list of class "riskbench_backtest": n, exceptions, rate, expected, level, kupiec (lr, p_asymptotic,
+    p_exact), christoffersen (n00, n01, n10, n11, lr_ind, p_ind_asymptotic, p_ind_mc, lr_cc, p_cc_asymptotic, p_cc_mc),
+    cesr (window = 250L, exceptions, breach), basel (zone, plus_factor), n_sim, seed; with a print method.
+- `basel_zone(exceptions)`: a single integer-valued number >= 0 (exceptions in 250 observations at 99%). BCBS (1996):
+  green 0-4 (plus factor 0), yellow 5 (0.40), 6 (0.50), 7 (0.65), 8 (0.75), 9 (0.85), red 10 or more (1.00).
+  Returns list(zone, plus_factor).
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -73,7 +98,10 @@ risk-management or model-validation function uses a challenger model. Typical us
 - M1 covariance models — DONE when fixtures match (tolerance 1e-10), properties pass, all M1 mutants killed, check clean.
 - M2 VaR, ES and rolling forecasts — DONE when fixtures match (1e-12 point values, 1e-10 forecasts), the no-look-ahead
   property holds, all M2 mutants killed, check clean.
-- M3 backtests. M4 exact UCITS GMV. M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
+- M3 backtests — DONE when deterministic fixture values match (1e-9 relative, absolute near 0), Monte Carlo p-values
+  are within 4 standard errors (+ 2/n_sim) of the 200,000-draw references, the seed leaves the caller's random stream
+  unchanged, all M3 mutants killed, check clean.
+- M4 exact UCITS GMV. M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
   version 0.1.0. M7 audit (coverage, mutant table, claims against evidence).
 
 ## 6. Provenance
