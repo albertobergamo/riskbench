@@ -1,7 +1,7 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5 section
-added 26 November 2026, before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5 and M6 sections
+added 26 November 2026, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -182,6 +182,51 @@ risk-management or model-validation function uses a challenger model. Typical us
   standard errors. The fixture data are free of near-ties (min |realised + var| = 1.8e-5) and use historical windows
   with non-integer window x (1 - level).
 
+### M6 vignette, README, NEWS and release 0.1.0 (no new exported code)
+- DESCRIPTION: `Version: 0.1.0`; Description (verbatim): "Benchmarks portfolio risk models against each other and
+  validates them with standard backtests, in the way a risk-management or model-validation function uses a challenger
+  model. Covariance models: sample, exponentially weighted, Ledoit-Wolf shrinkage towards a scaled identity or towards
+  constant correlation, and random-matrix eigenvalue clipping. Value-at-Risk and expected shortfall (parametric normal
+  and historical), rolling one-step-ahead forecasts without look-ahead, and backtests: Kupiec and Christoffersen tests
+  with exact and Monte Carlo p-values, the CESR/10-788 rule (more than 4 exceptions in 250 days) and the Basel
+  traffic-light zones. An exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and a validation
+  report that ranks models by quantile loss."; Suggests adds `knitr`, `rmarkdown`; `VignetteBuilder: knitr`.
+  Nothing else in DESCRIPTION changes.
+- `vignettes/var-challenger.Rmd`, title "A VaR challenger in practice", engine knitr::rmarkdown, output
+  rmarkdown::html_vignette. Synthetic data only, no network, exported API and base R only, builds in under 60 seconds
+  (n_sim = 999). Sections, in this order:
+  1. Data: T = 750 daily returns of N = 20 assets, each its own issuer: Student t with 6 degrees of freedom scaled to
+     unit variance (`rt`), equicorrelation 0.4, volatility 0.8% for rows 1-300, rising linearly to 1.6% over rows
+     301-400, 1.6% afterwards; equal weights. One fixed `set.seed(k)`: k is the smallest integer in 1..50 for which
+     every guard below holds (found once outside the vignette; k and the guard values are reported; if no k in
+     1..50 passes, stop and report: the data design is not changed by the implementer).
+  2. `validation_report(r, w, window = 250, n_sim = 999)` with the six default models; the printed report; one base
+     graphics plot of the realised portfolio return with -VaR of `"ewma"` and of `"sample"` over the forecast period,
+     exceptions marked.
+  3. Reading the report: Kupiec and Christoffersen p-values, the CESR/10-788 rule (more than 4 exceptions in the last
+     250 days at 99% triggers review and reporting), the Basel zones, and the quantile loss as the ranking (lower is
+     better; backtests use only the exception indicator, the quantile loss uses the size of every forecast error).
+  4. Custom models: the list form with `ewma` at lambda 0.97 and `lw_cc` with ridge 1e-6, `level = 0.975`.
+  5. Portfolio construction: `ucits_gmv(cov_model(r[1:250, ], "lw_cc"))` (weights from the first 250 rows only, so the
+     later backtest has no look-ahead), `ucits_compliance()`, the in-sample parametric VaR of the GMV and of the
+     equal-weight portfolio on the same covariance, and `validation_report(r, w_gmv, window = 250, models = c("ewma",
+     "historical"), n_sim = 999)`.
+  6. Limits: synthetic data illustrate the mechanics and are not evidence about real markets; parametric VaR assumes
+     normal returns; linear long-only portfolios; a challenger tool, not a certified risk system; the evidence behind
+     the defaults is the weekly pre-registered study, and the package makes no claim about daily regulatory VaR.
+- Claims rule: every number in the prose comes from inline R code; the prose makes only these data-dependent claims,
+  each asserted by `stopifnot()` in a chunk with `echo = FALSE` (the guards): G1 at least one model breaches the CESR
+  rule and at least one does not; G2 the model with the lowest quantile loss does not breach; G3 the GMV portfolio is
+  compliant (`ucits_compliance()$compliant`); G4 its in-sample parametric VaR is at most that of the equal-weight
+  portfolio times (1 + 1e-8) (guaranteed up to solver tolerance: equal weights are feasible). No claim that one model is better in general.
+- README.md: what the package does (one paragraph and the function list by milestone), installation from source
+  (`R CMD INSTALL` or `devtools::install()`; no repository URL), the `validation_report()` example from its help page,
+  how the numbers are checked (fixtures from reference implementations, independent oracles, mutation testing,
+  `R CMD check` clean), scope and limits as in section 2, licence GPL-3.
+- NEWS.md: heading `# riskbench 0.1.0`, the line "First release.", the milestone bullets M1-M5 unchanged, and
+  `* Vignette "A VaR challenger in practice"`.
+- `.gitignore` adds `inst/doc`, `doc`, `Meta`; `.Rbuildignore` adds `^doc$`, `^Meta$`.
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -204,8 +249,9 @@ risk-management or model-validation function uses a challenger model. Typical us
   the report's forecasts and backtests are identical to direct `var_forecast()` and `backtest_var()` calls, Monte Carlo
   p-values are within 4 standard errors (+ 2/n_sim) of the 200,000-draw references, the caller's random stream is
   unchanged with a non-NULL seed, all M5 mutants killed, check clean.
-- M6 vignette "A VaR challenger in practice", README, NEWS,
-  version 0.1.0. M7 audit (coverage, mutant table, claims against evidence).
+- M6 vignette, README, NEWS, 0.1.0 — DONE when the vignette builds inside `R CMD check` with every guard passing,
+  the README example runs, DESCRIPTION, NEWS and the ignore files are as specified, check clean.
+- M7 audit (coverage, mutant table, claims against evidence).
 
 ## 6. Provenance
 Reference code: Tesi_Trading repository (branch thesis-mark2.0), python_scripts/cov_estimators.py, checks/ref_covCor.py,
