@@ -202,7 +202,8 @@ risk-management or model-validation function uses a challenger model. Typical us
   with exact and Monte Carlo p-values, the CESR/10-788 rule (more than 4 exceptions in 250 days) and the Basel
   traffic-light zones. An exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and a validation
   report that ranks models by quantile loss."; Suggests adds `knitr`, `rmarkdown`; `VignetteBuilder: knitr`.
-  Nothing else in DESCRIPTION changes.
+  Nothing else in DESCRIPTION changes. (Revised at publication, 26 November 2026: `URL` and `BugReports` point to
+  https://github.com/albertobergamo/riskbench; LICENSE.md holds the GPL-3 text and is excluded from the build.)
 - `vignettes/var-challenger.Rmd`, title "A VaR challenger in practice", engine knitr::rmarkdown, output
   rmarkdown::html_vignette. Synthetic data only, no network, exported API and base R only, builds in under 60 seconds
   (n_sim = 999). Sections, in this order:
@@ -230,8 +231,9 @@ risk-management or model-validation function uses a challenger model. Typical us
   rule and at least one does not; G2 the model with the lowest quantile loss does not breach; G3 the GMV portfolio is
   compliant (`ucits_compliance()$compliant`); G4 its in-sample parametric VaR is at most that of the equal-weight
   portfolio times (1 + 1e-8) (guaranteed up to solver tolerance: equal weights are feasible). No claim that one model is better in general.
-- README.md: what the package does (one paragraph and the function list by milestone), installation from source
-  (`R CMD INSTALL` or `devtools::install()`; no repository URL), the `validation_report()` example from its help page,
+- README.md: what the package does (one paragraph and the function list by milestone), installation (revised at
+  publication: `remotes::install_github("albertobergamo/riskbench")`, or from source with `R CMD INSTALL` or
+  `devtools::install()`), the `validation_report()` example from its help page,
   how the numbers are checked (fixtures from reference implementations, independent oracles, mutation testing,
   `R CMD check` clean), scope and limits as in section 2, licence GPL-3.
 - NEWS.md: heading `# riskbench 0.1.0`, the line "First release.", the milestone bullets M1-M5 unchanged, and

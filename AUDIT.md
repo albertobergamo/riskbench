@@ -1,7 +1,7 @@
 # riskbench 0.1.0 — audit (M7)
 
 26 November 2026. Author: Alberto Bergamo. Reviewer: Claude, independent of the agent that wrote the code (Claude Code).
-State: commit c0d0c24 (M7) plus the O1 tests (three tests for the last uncovered lines). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
+State: commit c0d0c24 (M7), the O1 tests (commit 88031df) and the publication changes (URL, LICENSE.md, README). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
 
 ## 1. Summary
 - `R CMD check --as-cran` (devtools, without the PDF manual): 0 errors, 0 warnings, 0 notes. The vignette is rebuilt inside
@@ -97,7 +97,8 @@ U10 and U11):
 - O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is
   visible) but raises no flag; an optional flag could be added.
 - O5 The check ran without the PDF manual; run `R CMD check` with the manual (needs LaTeX) before any CRAN submission.
-- O6 Not yet published; README installs from source.
+- O6 Publication: public repository https://github.com/albertobergamo/riskbench from 26 November 2026; README installs
+  with `remotes::install_github()`. Closed.
 
 ## 7. Reproduction
 - Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`, `python tools/fixtures/gen_m7_quantile.py <out>`

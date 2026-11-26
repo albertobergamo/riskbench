@@ -24,17 +24,14 @@ The vignette "A VaR challenger in practice" works through a complete example on 
 
 ## Installation
 
-From a copy of the source:
-
-```sh
-R CMD INSTALL riskbench
-```
-
-or, from inside the source folder,
+From GitHub:
 
 ```r
-devtools::install()
+# install.packages("remotes")
+remotes::install_github("albertobergamo/riskbench", build_vignettes = TRUE)
 ```
+
+or, from a copy of the source, `R CMD INSTALL riskbench` (or `devtools::install()` inside the source folder).
 
 ## Example
 
@@ -59,6 +56,8 @@ validation_report(r, w, window = 100, models = models, level = 0.95,
   portfolio and direct `var_forecast()` and `backtest_var()` calls for the report) must agree with the package.
 - Mutation testing: deliberate faults are introduced one at a time and the test suite must detect each one.
 - `R CMD check` runs clean.
+
+The full audit (mutant table, coverage, and every claim with its evidence) is in [AUDIT.md](AUDIT.md).
 
 ## Scope and limits
 

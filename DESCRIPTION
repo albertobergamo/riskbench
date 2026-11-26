@@ -12,6 +12,8 @@ Description: Benchmarks portfolio risk models against each other and validates t
     minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and a validation report that
     ranks models by quantile loss.
 License: GPL-3
+URL: https://github.com/albertobergamo/riskbench
+BugReports: https://github.com/albertobergamo/riskbench/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)

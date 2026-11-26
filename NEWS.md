@@ -9,3 +9,4 @@ First release.
 * M5: validation_report() (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set of models)
 * Vignette "A VaR challenger in practice"
 * M7 audit: var_historical() uses an explicit type-1 order statistic (independent of the R version at near-integer n * p); Monte Carlo backtests run in blocks (identical results, bounded memory); validation_report() rejects unnamed or duplicated model elements; the documentation of defaults and evidence is corrected.
+* Published at https://github.com/albertobergamo/riskbench; the GPL-3 licence text is in LICENSE.md.
