@@ -1,14 +1,14 @@
 # riskbench 0.1.0 — audit (M7)
 
 26 November 2026. Author: Alberto Bergamo. Reviewer: Claude, independent of the agent that wrote the code (Claude Code).
-State: the M7 code on top of commit e14d384 (M7 spec). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
+State: commit c0d0c24 (M7) plus the O1 tests (three tests for the last uncovered lines). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
 
 ## 1. Summary
 - `R CMD check --as-cran` (devtools, without the PDF manual): 0 errors, 0 warnings, 0 notes. The vignette is rebuilt inside
   the check, so its four guards (G1-G4) hold.
-- Tests: 1619 expectations pass, none skipped.
-- Coverage: 99.53% of R/ lines; 3 lines are not covered (section 3).
-- Mutation testing: 81 of 81 planned mutants killed over M1-M7 (section 2).
+- Tests: 1625 expectations pass, none skipped.
+- Coverage: 100% of R/ lines (99.53% at M7; the three remaining lines are covered by the O1 tests, section 3).
+- Mutation testing: 83 of 83 counted mutants killed over M1-M7 and O1; 2 equivalent mutants declared in advance (section 2).
 - Claims: every claim in DESCRIPTION, README, the vignette and the help pages maps to a test, a fixture or a cited source
   (section 4). Two wordings were corrected during review (section 5, F2 and F5).
 
@@ -24,11 +24,14 @@ the mutated code raises counts. Mutants are applied one at a time; file checksum
 | M4 `ucits_gmv()`, `ucits_compliance()` | 11 | 11 | M4 code review (3 of them through the spec's own error paths) |
 | M5 `validation_report()` | 19 | 19 | commit 15d8181; 11 numeric mutants pretested in Python (tools/fixtures/pretest_m5.py) |
 | M6 vignette, README | – | – | no new code |
-| M7 audit fixes | 10 | 10 | this commit |
-| **Total** | **81** | **81** | |
+| M7 audit fixes | 10 | 10 | commit c0d0c24 |
+| O1 coverage tests | 2 | 2 | this commit (plus 1 equivalent, see below) |
+| **Total** | **83** | **83** | |
 
-One mutant was excluded in advance as equivalent: in M5, a non-strict exception indicator in the quantile loss changes
-nothing, because u_t = realised_t + var_t = 0 at a tie. The Python pretest confirmed it.
+Two mutants were declared equivalent in advance and are not counted: in M5, a non-strict exception indicator in the
+quantile loss changes nothing, because u_t = realised_t + var_t = 0 at a tie (the Python pretest confirmed it); in O1,
+deleting the infeasible-root check in `ucits_gmv()` (R/ucits.R:66) changes nothing, because with no incumbent the same
+error is raised after the loop (the run confirmed it: it survived).
 
 ## 3. Coverage (covr, test suite)
 | File | Coverage |
@@ -37,11 +40,12 @@ nothing, because u_t = realised_t + var_t = 0 at a tie. The Python pretest confi
 | R/report.R | 100.00% |
 | R/var.R | 100.00% |
 | R/var_forecast.R | 100.00% |
-| R/ucits.R | 98.88% |
-| R/cov_model.R | 98.77% |
-| **Total** | **99.53%** |
+| R/ucits.R | 100.00% |
+| R/cov_model.R | 100.00% |
+| **Total** | **100.00%** |
 
-Uncovered lines, all on error or degenerate paths:
+At M7 three lines on error or degenerate paths were uncovered; the O1 tests cover them (test-cov-model T10, test-ucits
+U10 and U11):
 - R/cov_model.R:105, the `"lw_identity"` early return when the demeaned sample covariance is exactly m I (d2 = 0).
 - R/ucits.R:66, an infeasible root relaxation (for example fewer than 10 issuers, so the 10% caps sum to less than 1). The
   infeasible fixture case is detected deeper in the tree ("no incumbent"), not at the root.
@@ -87,7 +91,7 @@ Uncovered lines, all on error or degenerate paths:
   regenerates riskbench-package.Rd from DESCRIPTION.
 
 ## 6. Open items
-- O1 Tests for the three uncovered lines (section 3).
+- O1 Tests for the three uncovered lines (section 3): closed.
 - O2 ucitsfolio (separate package) also calls `stats::quantile(type = 1)` and is exposed to F1; to be fixed there.
 - O3 The daily regulatory VaR study (Phase 2) comes before any daily claim.
 - O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is

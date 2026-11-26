@@ -198,3 +198,16 @@ test_that("U9 error paths: node limit, no free issuer, post-condition", {
                  fixed = TRUE)
   })
 })
+
+test_that("U10 an infeasible root is reported", {
+  expect_error(ucits_gmv(diag(5) * 1e-4), "no portfolio satisfies the constraints",
+               fixed = TRUE)
+})
+
+test_that("U11 non-finite thresholds are rejected", {
+  sigma20 <- diag(seq(1, 2, length.out = 20)) * 1e-4
+  msg <- "`single`, `max` and `aggregate` must be single finite numbers"
+  expect_error(ucits_gmv(sigma20, single = NA_real_), msg, fixed = TRUE)
+  expect_error(ucits_gmv(sigma20, max = Inf), msg, fixed = TRUE)
+  expect_error(ucits_gmv(sigma20, aggregate = NaN), msg, fixed = TRUE)
+})

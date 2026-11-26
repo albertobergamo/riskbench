@@ -136,3 +136,10 @@ test_that("T9 attributes exactly as specified", {
   expect_identical(attr(cov_model(r, "ewma", lambda = 0.9), "lambda"), 0.9)
   for (m in methods_all) expect_identical(attr(cov_model(r, m), "method"), m)
 })
+
+test_that("T10 lw_identity returns the sample covariance with shrinkage 0 when it is exactly m I", {
+  x <- cbind(c(1, -1, 1, -1), c(1, 1, -1, -1))
+  s <- cov_model(x, "lw_identity")
+  expect_identical(as.numeric(s), c(1, 0, 0, 1))
+  expect_identical(attr(s, "shrinkage"), 0)
+})
