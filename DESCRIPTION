@@ -1,16 +1,22 @@
 Package: riskbench
 Title: Benchmarking and Validation of Portfolio Risk Models
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: person("Alberto", "Bergamo", email = "albibergamo@gmail.com", role = c("aut", "cre"))
 Description: Benchmarks portfolio risk models against each other and validates them with standard
     backtests, in the way a risk-management or model-validation function uses a challenger model.
     Covariance models: sample, exponentially weighted, Ledoit-Wolf shrinkage towards a scaled identity
-    or towards constant correlation, and random-matrix eigenvalue clipping.
+    or towards constant correlation, and random-matrix eigenvalue clipping. Value-at-Risk and expected
+    shortfall (parametric normal and historical), rolling one-step-ahead forecasts without look-ahead,
+    and backtests: Kupiec and Christoffersen tests with exact and Monte Carlo p-values, the CESR/10-788
+    rule (more than 4 exceptions in 250 days) and the Basel traffic-light zones. An exact
+    minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and a validation report that
+    ranks models by quantile loss.
 License: GPL-3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports: stats, quadprog
-Suggests: testthat (>= 3.0.0), jsonlite
+Suggests: testthat (>= 3.0.0), jsonlite, knitr, rmarkdown
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1

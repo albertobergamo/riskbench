@@ -1,0 +1,147 @@
+---
+title: "A VaR challenger in practice"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{A VaR challenger in practice}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+This vignette walks through a challenger exercise on simulated data. The data are synthetic: they show how the
+functions work together and are not evidence about real markets or about which model is better in general.
+
+## 1. Data
+
+```{r data}
+library(riskbench)
+
+set.seed(2)
+T <- 750
+N <- 20
+e <- matrix(rt(T * N, 6), T, N) / sqrt(6 / 4)
+C <- chol((1 - 0.4) * diag(N) + 0.4)
+vol <- c(rep(0.008, 300), seq(0.008, 0.016, length.out = 100), rep(0.016, 350))
+r <- (e %*% C) * vol
+w <- rep(1 / N, N)
+```
+
+The matrix `r` holds `r T` daily returns of `r N` assets, each treated as its own issuer. The innovations are
+Student t with 6 degrees of freedom scaled to unit variance, the correlation between any two assets is 0.4, and the
+daily volatility is `r 100 * vol[1]`% for rows 1-300, rises linearly to `r 100 * vol[T]`% over rows 301-400 and stays
+there. The portfolio holds equal weights of `r 100 * w[1]`%.
+
+## 2. The validation report
+
+```{r report}
+rep <- validation_report(r, w, window = 250, n_sim = 999)
+rep
+```
+
+```{r g1-g2, echo = FALSE}
+s <- rep$summary
+breach <- s$model[s$cesr_breach]
+no_breach <- s$model[!s$cesr_breach]
+best <- which.min(s$qloss)
+stopifnot(length(breach) >= 1, length(no_breach) >= 1) # G1
+stopifnot(!s$cesr_breach[best]) # G2
+```
+
+Each model forecasts the one-day 99% VaR of the portfolio from the previous `r rep$settings$window` rows only, so
+the forecast period is rows `r rep$settings$window + 1`-`r T` (`r s$n[1]` days). The plot shows the realised
+portfolio return with minus the VaR of the `"ewma"` and `"sample"` models; filled and open circles mark their
+exceptions.
+
+```{r plot, fig.alt = "Realised portfolio return with minus VaR of the ewma and sample models and their exceptions"}
+fe <- rep$forecasts$ewma
+fs <- rep$forecasts$sample
+ex_e <- as.logical(fe$exception)
+ex_s <- as.logical(fs$exception)
+plot(fe$index, fe$realised, type = "h", col = "grey60",
+     ylim = range(fe$realised, -fe$var, -fs$var),
+     xlab = "Row of r", ylab = "Portfolio return")
+lines(fe$index, -fe$var, col = "firebrick", lwd = 1.5)
+lines(fs$index, -fs$var, col = "steelblue", lwd = 1.5, lty = 2)
+points(fe$index[ex_e], fe$realised[ex_e], pch = 19, col = "firebrick")
+points(fs$index[ex_s], fs$realised[ex_s], pch = 1, cex = 1.6, col = "steelblue")
+legend("bottomleft", bty = "n", cex = 0.85,
+       legend = c("realised return", "-VaR ewma", "-VaR sample",
+                  "exception ewma", "exception sample"),
+       col = c("grey60", "firebrick", "steelblue", "firebrick", "steelblue"),
+       lty = c(1, 1, 2, NA, NA), lwd = c(1, 1.5, 1.5, NA, NA),
+       pch = c(NA, NA, NA, 19, 1))
+```
+
+## 3. Reading the report
+
+An exception is a day on which the realised return is strictly below minus the VaR. At 99% the expected number of
+exceptions over the `r s$n[1]` forecast days is `r s$expected[1]`.
+
+- **Kupiec** (`kupiec_p_exact`) tests whether the exception rate equals 1%, with an exact binomial p-value;
+  **Christoffersen** (`p_ind_mc`, `p_cc_mc`) tests whether exceptions are independent from one day to the next, alone
+  and jointly with the rate, with Monte Carlo p-values (`n_sim = 999`). A small p-value is evidence against the model.
+- **CESR/10-788** (`cesr_exceptions`, `cesr_breach`): more than 4 exceptions in the most recent 250 business days at
+  99% triggers review and reporting. In this simulated example, `r paste(breach, collapse = ", ")` breach the rule
+  and `r paste(no_breach, collapse = ", ")` do not.
+- **Basel traffic light** (`basel_zone`, `basel_plus_factor`): green, yellow or red according to the number of
+  exceptions in 250 days, with the corresponding plus factor.
+- **Quantile loss** (`qloss`) ranks the models: lower is better. The backtests use only the exception indicator; the
+  quantile loss uses the size of every forecast error, on days with and without an exception. In this simulated
+  example the lowest quantile loss is that of `r s$model[best]` (`r signif(s$qloss[best], 4)`), and
+  `r s$model[best]` does not breach the CESR rule. This describes one simulated path; it is not a claim that this
+  model is better in general.
+
+## 4. Custom models
+
+Models can be given as a named list. Each element sets the method and its parameters; here an exponentially
+weighted covariance with lambda 0.97 and a Ledoit-Wolf constant-correlation covariance with a ridge of 1e-6, at a
+97.5% level.
+
+```{r custom}
+models <- list(ewma97 = list(method = "ewma", lambda = 0.97),
+               lw_cc = list(method = "lw_cc", ridge = 1e-6))
+validation_report(r, w, window = 250, models = models, level = 0.975, n_sim = 999)
+```
+
+## 5. Portfolio construction
+
+The exact minimum-variance portfolio under the UCITS 5/10/40 rule is estimated from the first 250 rows only, so the
+backtest of rows 251-`r T` that follows has no look-ahead.
+
+```{r gmv}
+sigma <- cov_model(r[1:250, ], "lw_cc")
+w_gmv <- ucits_gmv(sigma)
+round(w_gmv, 4)
+ucits_compliance(w_gmv)
+var_gmv <- var_parametric(sigma, w_gmv)
+var_ew <- var_parametric(sigma, w)
+c(gmv = var_gmv, equal_weight = var_ew)
+```
+
+```{r g3-g4, echo = FALSE}
+stopifnot(isTRUE(ucits_compliance(w_gmv)$compliant)) # G3
+stopifnot(var_gmv <= var_ew * (1 + 1e-8)) # G4
+```
+
+The GMV portfolio is compliant with the 5/10/40 rule. On the covariance it was estimated from, its in-sample
+parametric 99% VaR is `r signif(100 * var_gmv, 4)`%, against `r signif(100 * var_ew, 4)`% for equal weights. It
+cannot be higher up to solver tolerance, because equal weights are themselves feasible; this is an in-sample
+comparison and says nothing about out-of-sample risk.
+
+```{r gmv-report}
+validation_report(r, w_gmv, window = 250, models = c("ewma", "historical"), n_sim = 999)
+```
+
+## 6. Limits
+
+- The data are synthetic. They illustrate the mechanics of the package and are not evidence about real markets.
+- Parametric VaR assumes normally distributed returns; the simulated returns above are deliberately fat-tailed.
+- The package covers linear, long-only portfolios of assets with return histories: no derivatives, no non-linear
+  pricing, no liquidity or counterparty risk.
+- riskbench is a challenger and benchmarking tool, not a certified risk system; regulatory use requires the firm's
+  own validation.
+- The evidence behind the defaults is the pre-registered study in the author's working paper on weekly data. The
+  package makes no claim about daily regulatory VaR.

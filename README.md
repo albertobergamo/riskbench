@@ -1,0 +1,75 @@
+# riskbench
+
+riskbench benchmarks portfolio risk models against each other and validates them with standard backtests, in the way
+a risk-management or model-validation function uses a challenger model. It estimates covariance matrices with several
+methods, turns them into Value-at-Risk and expected-shortfall forecasts without look-ahead, backtests those forecasts
+(Kupiec, Christoffersen, the UCITS CESR/10-788 rule and the Basel traffic-light zones), builds an exact
+minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and ranks models by quantile loss in a single
+validation report.
+
+Functions by milestone:
+
+- M1 covariance models: `cov_model()` (sample, exponentially weighted, Ledoit-Wolf towards a scaled identity or
+  towards constant correlation, random-matrix eigenvalue clipping).
+- M2 VaR, ES and rolling forecasts: `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`,
+  `var_forecast()`.
+- M3 backtests: `backtest_var()` (Kupiec exact and asymptotic, Christoffersen with Monte Carlo p-values, CESR 4/250,
+  Basel zones) and `basel_zone()`.
+- M4 portfolio construction: `ucits_gmv()` (exact issuer-level minimum-variance portfolio under the UCITS 5/10/40
+  rule) and `ucits_compliance()`.
+- M5 validation: `validation_report()` (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set of
+  models).
+
+The vignette "A VaR challenger in practice" works through a complete example on synthetic data.
+
+## Installation
+
+From a copy of the source:
+
+```sh
+R CMD INSTALL riskbench
+```
+
+or, from inside the source folder,
+
+```r
+devtools::install()
+```
+
+## Example
+
+```r
+library(riskbench)
+set.seed(1)
+r <- matrix(rnorm(400 * 4, sd = 0.01), 400, 4)
+w <- rep(1 / 4, 4)
+rep <- validation_report(r, w, window = 100, n_sim = 199)
+rep
+rep$summary[, c("model", "exceptions", "kupiec_p_exact", "qloss")]
+models <- list(ewma97 = list(method = "ewma", lambda = 0.97),
+               hist = list(type = "historical"))
+validation_report(r, w, window = 100, models = models, level = 0.95,
+                  n_sim = 199)
+```
+
+## How the numbers are checked
+
+- Fixtures: the tests compare results with stored values from reference implementations.
+- Independent oracles: properties and alternative computations (for example a brute-force search for the UCITS
+  portfolio and direct `var_forecast()` and `backtest_var()` calls for the report) must agree with the package.
+- Mutation testing: deliberate faults are introduced one at a time and the test suite must detect each one.
+- `R CMD check` runs clean.
+
+## Scope and limits
+
+- Linear, long-only portfolios of assets with return histories (equities, ETFs, multi-asset). No derivatives, no
+  non-linear pricing, no liquidity or counterparty risk.
+- A challenger and benchmarking tool. Not a certified risk system; regulatory use requires the firm's own validation.
+- Evidence behind the defaults: the pre-registered study in the author's working paper (weekly data, 2021–24 and a
+  replication on 2025–26). Daily regulatory VaR is a separate study; until it is done, the documentation makes no
+  daily claim.
+- Data: users bring their own returns. Examples and tests use synthetic data only.
+
+## Licence
+
+GPL-3
