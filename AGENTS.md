@@ -4,7 +4,7 @@
 - Read-only: `DESIGN.md`, `AGENTS.md`, `tests/testthat/fixtures/`, `tools/`. Never edit, regenerate or "fix" fixtures to make a test pass.
 - One milestone per task; stop at its DONE line. Do not start the next milestone.
 - Never commit, push, add remotes or rewrite git history: Alberto commits after review.
-- Imports: `stats` only (M4 adds `quadprog`). Suggests: `testthat (>= 3.0.0)`, `jsonlite` (M5 adds `knitr`, `rmarkdown`). Nothing else.
+- Imports: `stats` only (M4 adds `quadprog`). Suggests: `testthat (>= 3.0.0)`, `jsonlite` (M6 adds `knitr`, `rmarkdown` with the vignette). Nothing else.
 - No network in code, tests, examples or vignettes. Synthetic data only.
 - roxygen2 docs (markdown) with a runnable example for every export; snake_case; no global state; base R style like the parent package.
 - Input validation: informative `stop(..., call. = FALSE)` messages; tests cover each error.

@@ -1,6 +1,7 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5 section
+added 26 November 2026, before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -26,7 +27,7 @@ risk-management or model-validation function uses a challenger model. Typical us
 | M2 | `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`, `var_forecast()` | see "M2 VaR, ES and rolling forecasts" below |
 | M3 | `backtest_var()`, `basel_zone()` | Kupiec LR_uc with exact binomial p-value, Christoffersen LR_ind and LR_cc with asymptotic and Monte Carlo p-values, CESR 4/250 flag, Basel zones verified against the BCBS text; specified at M3 |
 | M4 | `ucits_gmv()`, `ucits_compliance()` | see "M4 exact UCITS 5/10/40 minimum-variance portfolio" below |
-| M5 | `validation_report()` | specified at M5 |
+| M5 | `validation_report()` | see "M5 validation report" below |
 
 ### M1 covariance methods (x_t = row t of `returns`, t = 1..T, row T the most recent)
 - `"sample"`: `stats::cov` (denominator T - 1).
@@ -123,6 +124,64 @@ risk-management or model-validation function uses a challenger model. Typical us
   for one asset per issuer, brute force over every admissible set of large issuers (16-18 issuers, with per-asset caps)
   and SCIP on the same support.
 
+### M5 validation report (forecasts, backtests and a loss ranking for a set of models)
+- `validation_report(returns, weights, window, models = c("sample", "ewma", "lw_identity", "lw_cc", "rmt_clip",
+  "historical"), level = 0.99, n_sim = 9999, seed = 1)`. `returns`, `weights`, `window`: as in `var_forecast()`, which
+  validates them (its errors propagate unchanged). `level`: a single number in (0.5, 1). `n_sim`, `seed`: the rules of
+  `backtest_var()`, with its messages.
+- `models` is either
+  (a) a character vector, each element one of `"sample"`, `"ewma"`, `"lw_identity"`, `"lw_cc"`, `"rmt_clip"` (a
+  parametric model with that `cov_model()` method, lambda 0.94, ridge 0) or `"historical"`; the elements are the model
+  names (`names(models)` is ignored); or
+  (b) a list whose names are the model names; each element is a list with element names among `type`, `method`,
+  `lambda`, `ridge`: `type` is `"parametric"` (the default when absent) or `"historical"`; a parametric model needs
+  `method`, one of the five methods; `lambda` (default 0.94) is allowed only with method `"ewma"` and must be a single
+  number in (0, 1); `ridge` (default 0) must be a single finite number >= 0; a historical model has no other element.
+- Validation order, all before any forecast is computed: `models`, then `level`, `n_sim`, `seed`; within `models` the
+  checks run in the order listed and the first failure stops. Messages (verbatim; `<m>` is the model name; names in a
+  list are separated by ", " without quotes):
+  - not a non-empty character vector or list: `models must be a non-empty character vector or a non-empty list`
+  - character form: an NA element: `models must not contain NA`; an unknown element:
+    `model '<m>': unknown model; use one of sample, ewma, lw_identity, lw_cc, rmt_clip, historical`
+  - list form: names missing, empty or NA: `every element of models must have a non-empty name`
+  - both forms: `model names must be unique`
+  - list form, per element in this order: not a list: `model '<m>': must be a list`; other element names:
+    `model '<m>': unknown element(s) <names, comma-separated>; allowed: type, method, lambda, ridge`; `type` not a single
+    string equal to one of the two: `model '<m>': type must be "parametric" or "historical"`; historical with any other
+    element: `model '<m>': a historical model takes no method, lambda or ridge`; parametric without a valid `method`
+    (a single string among the five): `model '<m>': a parametric model needs method, one of sample, ewma, lw_identity,
+    lw_cc, rmt_clip`; `lambda` with another method: `model '<m>': lambda applies only to method "ewma"`; invalid
+    `lambda`: `model '<m>': lambda must be a single number in (0, 1)`; invalid `ridge`:
+    `model '<m>': ridge must be a single finite number >= 0`
+  - `level must be a single number in (0.5, 1)`
+- Computation, for each model in the given order: `f = var_forecast(returns, weights, window, type, method, level,
+  lambda, ridge)` (for a historical model `type = "historical"` and no method, lambda or ridge); `b = backtest_var(f,
+  n_sim = n_sim, seed = seed)`. All models use the same `n_sim` and `seed`; with a non-NULL seed they share the Monte
+  Carlo draws and the caller's random state is unchanged.
+- Quantile loss: alpha = 1 - level, u_t = realised_t + var_t, I_t = exception_t (strict, as in M2);
+  `qloss` = mean over t of (alpha - I_t) u_t, the pinball loss of the forecast alpha-quantile -var_t. It is a
+  consistent scoring function for quantiles (Gneiting 2011, JASA 106(494)): lower is better, and it ranks models,
+  whereas the backtests test the calibration of each model separately.
+- Value: a list of class `"riskbench_report"` with `summary`, `forecasts` (named list of the `var_forecast()` data
+  frames), `backtests` (named list of the `"riskbench_backtest"` objects), `settings` (list with `level`, `window`,
+  `n_sim`, `seed`; `seed` may be NULL). `summary` is a data frame, one row per model in the given order, default row
+  names, columns in this order (type): `model` (chr), `type` (chr), `method` (chr, NA for historical), `lambda` (dbl,
+  the lambda used when method is "ewma", NA otherwise), `ridge` (dbl, NA for historical), `n` (int), `exceptions`
+  (int), `expected` (dbl), `rate` (dbl), `mean_var` (dbl, the mean of var_t), `qloss` (dbl), `kupiec_lr`,
+  `kupiec_p_exact`, `lr_ind`, `p_ind_mc`, `lr_cc`, `p_cc_mc` (dbl), `cesr_exceptions` (int), `cesr_breach` (lgl),
+  `basel_zone` (chr), `basel_plus_factor` (dbl); from `n` on (except `mean_var` and `qloss`) the values are those of `b`.
+  Column types hold also when every value of a column is NA.
+- Print method: line 1 `VaR validation report: level <level>, window <window>, <n> forecasts, <M> models`; then one
+  table row per model, in order, with columns `model`, `exceptions` (`<count> / <expected>`), `kupiec_p` (exact),
+  `cc_p_mc`, `cesr` (the count in the last 250, followed by ` BREACH` when breached; `n/a` when not applicable),
+  `basel` (zone or `n/a`), `mean_var`, `qloss`; numbers with 4 significant digits; last line
+  `Lowest quantile loss: <model>` (the first minimiser). Returns `x` invisibly.
+- Validation evidence: the reference (tools/fixtures/report_ref.py, written from this file, no Tesi_Trading import)
+  reproduces the M1, M2 and M3 fixtures and scikit-learn's ledoit_wolf within 4e-15; its quantile loss equals the
+  independent form mean max(alpha u, (alpha - 1) u); its Monte Carlo code reproduces four M3 references within 4
+  standard errors. The fixture data are free of near-ties (min |realised + var| = 1.8e-5) and use historical windows
+  with non-integer window x (1 - level).
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -140,7 +199,12 @@ risk-management or model-validation function uses a challenger model. Typical us
   unchanged, all M3 mutants killed, check clean.
 - M4 exact UCITS GMV — DONE when fixture weights match (1e-8) with objectives (1e-10 relative), an in-R brute force
   agrees, infeasibility is reported, all M4 mutants killed, check clean.
-- M5 validation report. M6 vignette "A VaR challenger in practice", README, NEWS,
+- M5 validation report — DONE when deterministic fixture values match (mean_var, qloss and the forecasts 1e-10
+  relative; LR and p values 1e-9 relative, absolute below 1; counts, flags, zones, names and model settings exactly),
+  the report's forecasts and backtests are identical to direct `var_forecast()` and `backtest_var()` calls, Monte Carlo
+  p-values are within 4 standard errors (+ 2/n_sim) of the 200,000-draw references, the caller's random stream is
+  unchanged with a non-NULL seed, all M5 mutants killed, check clean.
+- M6 vignette "A VaR challenger in practice", README, NEWS,
   version 0.1.0. M7 audit (coverage, mutant table, claims against evidence).
 
 ## 6. Provenance
