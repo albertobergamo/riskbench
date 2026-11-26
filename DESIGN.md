@@ -1,7 +1,7 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5, M6 and M7 sections
-added 26 November 2026, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
+Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5, M6, M7 and showcase
+sections added 26 November 2026, each before its code or data). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
 ## 1. Purpose
@@ -293,3 +293,45 @@ Items, each with its tests; the sections above carry the binding definitions ("r
 ## 6. Provenance
 Reference code: Tesi_Trading repository (branch thesis-mark2.0), python_scripts/cov_estimators.py, checks/ref_covCor.py,
 results/replication/exploratory/explore.py. Fixture files record the generator's sha256.
+
+## 7. Showcase v0.2 (design fixed on 26 November 2026, before any of its data was downloaded)
+### S1 case study on public daily data
+- Data, Kenneth R. French Data Library, daily, value-weighted returns in percent as published (international returns
+  in US dollars):
+  - Fund A universe: "30 Industry Portfolios [Daily]" (US),
+    https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/30_Industry_Portfolios_daily_CSV.zip
+  - Fund B universe: "25 European Portfolios Formed on Size and Book-to-Market (5 x 5) [Daily]",
+    https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Europe_25_Portfolios_ME_BE-ME_daily_CSV.zip
+  The raw zips go to data-raw/french/ (not committed); their sha256, the download date and the first lines of each
+  file are recorded in data-raw/PROVENANCE.md. The first block of each file (the value-weighted returns) is used.
+  Sample: every row dated 2006-01-01 to 2025-12-31. Returns are divided by 100. An asset with any missing code
+  (-99.99 or -999) in the sample is dropped and named in PROVENANCE.md. The two samples are stored as
+  inst/extdata/french_us30_daily.csv.gz and inst/extdata/french_eu25_daily.csv.gz (column `date` in ISO format, then
+  the assets), with the source and its citation in the article and the README.
+- Funds: equal weights over the assets of each universe, constant (linear aggregation as in M2). The funds are
+  hypothetical: no costs, value-weighted research portfolios are not investable funds.
+- Backtest, per fund: `validation_report(returns, w, window = 250, level = 0.99, n_sim = 9999, seed = 1)` with the six
+  default models; forecasts start at the 251st row of the sample.
+- Fixed views: (1) the full-period report; (2) exceptions per model and expected count in three episodes: global
+  financial crisis 2008-09-01 to 2009-06-30, COVID-19 2020-02-17 to 2020-06-30, inflation shock 2022-01-01 to
+  2022-12-31; (3) exceptions per model and calendar year 2007-2025 with the Basel zone of that count (a calendar year
+  has about 250 trading days; the article says so); (4) the rolling count of exceptions over the last 250 forecasts per
+  model and the share of days on which it exceeds 4 (CESR); (5) the quantile-loss ranking.
+- UCITS variant, per fund: on the first trading day of each calendar year from 2007, weights =
+  `ucits_gmv(cov_model(r, "lw_cc"))` with r the 250 rows before that day and each asset its own issuer; held until the
+  next year's first trading day; backtested with `validation_report()` and the resulting K x N weights matrix (same
+  settings); reported next to equal weights: the realised annualised volatility (sd x sqrt(252)) per year and over the
+  full period, and the backtest summary.
+- Reading rules (binding): both funds, all six models and all fixed views are reported; no model, period or view is
+  added, dropped or chosen after the results are seen; statements are descriptive ("on these data and this period");
+  no statement that a model is better in general; the results are not the Phase 2 evidence.
+- Phase 2 separation: the pre-registered daily study (Phase 2) will use a different universe (multi-asset UCITS ETFs
+  including bonds), fixed before its data are seen; the overlap in market episodes is acknowledged.
+- Validation: every number published in the article is reproduced by the Python reference (report_ref.py,
+  ucits_ref.py) and stored in tests/testthat/fixtures/case_study.json; a script compares the package output with it
+  before the article is committed.
+
+### S2-S4 (specified at their step)
+S2 figures (ggplot2 in Suggests, used only by the article), S3 pkgdown site with an article "Case study: three crises
+and the CESR rule" and continuous integration, S4 README with the main figure and badges.
+
