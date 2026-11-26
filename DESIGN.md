@@ -311,7 +311,11 @@ results/replication/exploratory/explore.py. Fixture files record the generator's
 - Funds: equal weights over the assets of each universe, constant (linear aggregation as in M2). The funds are
   hypothetical: no costs, value-weighted research portfolios are not investable funds.
 - Backtest, per fund: `validation_report(returns, w, window = 250, level = 0.99, n_sim = 9999, seed = 1)` with the six
-  default models; forecasts start at the 251st row of the sample.
+  default models. Forecasts start on the first trading day of 2007, with the 250 rows before it as the first window
+  (clarified on 26 November 2026 after inspecting only the dates and before any result was computed: the 251st row
+  falls in December 2006, where the UCITS variant has no weights; earlier rows are not used). The European sample has
+  about 260 rows a year (staggered national holidays; no row is all zeros) and is used as published: the 250-row
+  windows and the CESR count are in rows.
 - Fixed views: (1) the full-period report; (2) exceptions per model and expected count in three episodes: global
   financial crisis 2008-09-01 to 2009-06-30, COVID-19 2020-02-17 to 2020-06-30, inflation shock 2022-01-01 to
   2022-12-31; (3) exceptions per model and calendar year 2007-2025 with the Basel zone of that count (a calendar year
