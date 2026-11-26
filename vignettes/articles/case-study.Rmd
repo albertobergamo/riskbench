@@ -1,0 +1,317 @@
+---
+title: "Case study: three crises and the CESR rule"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 4.5, dpi = 150)
+library(ggplot2)
+res <- readRDS("case-study-results.rds")
+models <- res$models
+funds <- c("us30", "eu25")
+variants <- c("ew", "gmv")
+variant_labels <- c(ew = "Equal weights", gmv = "UCITS variant")
+fund_labels <- res$fund_labels
+okabe_ito <- c(sample = "#E69F00", ewma = "#56B4E9", lw_identity = "#009E73",
+               lw_cc = "#0072B2", rmt_clip = "#D55E00", historical = "#CC79A7")
+basel_cols <- c(green = "#2E7D32", yellow = "#F9A825", red = "#C62828")
+V <- res$views$funds
+summ <- function(k, v) res$reports[[k]][[v]]$summary
+share <- function(k, v) vapply(models, function(m) V[[k]][[v]]$models[[m]]$rolling$share_above_4, numeric(1))
+pct <- function(x, d = 1) paste0(formatC(100 * x, format = "f", digits = d), "%")
+num <- function(x, d = 1) formatC(x, format = "f", digits = d)
+pval <- function(x) ifelse(x < 1e-4, formatC(x, format = "e", digits = 1), formatC(x, format = "f", digits = 4))
+runs <- expand.grid(k = funds, v = variants, stringsAsFactors = FALSE)
+fund_factor <- function(k) factor(fund_labels[k], levels = fund_labels)
+results_table <- function(k, v) {
+  s <- summ(k, v)
+  data.frame(Model = s$model, Exceptions = s$exceptions, Expected = num(s$expected),
+             `Kupiec exact p` = pval(s$kupiec_p_exact),
+             `Days above CESR limit` = pct(share(k, v)[s$model]),
+             `Quantile loss (x 1e4)` = num(1e4 * s$qloss, 3),
+             check.names = FALSE)
+}
+```
+
+## 1. Data, funds and the order of commits
+
+The data are daily value-weighted returns from the
+[Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
+(<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>), used as published, with returns
+divided by 100 and international returns in US dollars:
+
+* `r fund_labels[["us30"]]`: the "30 Industry Portfolios [Daily]", `r V$us30$n_assets` assets,
+  `r V$us30$rows` rows from 2006 to 2025
+  (<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/30_Industry_Portfolios_daily_CSV.zip>);
+* `r fund_labels[["eu25"]]`: the "25 European Portfolios Formed on Size and Book-to-Market (5 x 5) [Daily]",
+  `r V$eu25$n_assets` assets, `r V$eu25$rows` rows from 2006 to 2025
+  (<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Europe_25_Portfolios_ME_BE-ME_daily_CSV.zip>).
+  The European file has about 260 rows a year
+  (staggered national holidays); windows and counts are in rows.
+
+The sample files are in `inst/extdata/` and their provenance (download date, sha256) is recorded in
+`data-raw/PROVENANCE.md`.
+
+Each universe defines a hypothetical fund with constant equal weights; the UCITS variant (section 7) holds, from
+the first trading day of each year, the exact UCITS 5/10/40 minimum-variance portfolio of `ucits_gmv()` computed on
+the Ledoit-Wolf constant-correlation covariance of the previous 250 rows. Each of the four runs (two funds, two
+weightings) is
+
+```r
+validation_report(returns, weights, window = 250, level = 0.99, n_sim = 9999, seed = 1)
+```
+
+with the six default models. The first forecast is for `r res$dates$us30[1]` and the last for
+`r tail(res$dates$us30, 1)`: `r length(res$dates$us30)` forecasts for the US fund and
+`r length(res$dates$eu25)` for the European fund.
+
+The order of work is recorded in the git history: the design of this case study (models, funds, episodes, views and
+reading rules) was committed in 262adc2 before any data were downloaded; the data were committed in f93cd33 before
+any result was computed; the results came after. Every number below was first reproduced by an independent Python
+reference and compared with the package output (`r res$n_compared` quantities, all equal within the stated
+tolerances) before this article was written. All statements describe these data and this period only.
+
+## 2. Full-period results
+
+Equal-weight funds, `r length(res$dates$us30)` (US) and `r length(res$dates$eu25)` (Europe) daily 99% VaR
+forecasts. "Days above CESR limit" is the share of days on which more than 4 of the last 250 forecasts were
+exceptions.
+
+```{r}
+knitr::kable(results_table("us30", "ew"), caption = fund_labels[["us30"]], align = "lrrrrr")
+knitr::kable(results_table("eu25", "ew"), caption = fund_labels[["eu25"]], align = "lrrrrr")
+```
+
+```{r}
+h1_exc <- all(mapply(function(k, v) all(summ(k, v)$exceptions > summ(k, v)$expected), runs$k, runs$v))
+h1_p <- all(mapply(function(k, v) all(summ(k, v)$kupiec_p_exact < 0.05), runs$k, runs$v))
+max_p <- max(mapply(function(k, v) max(summ(k, v)$kupiec_p_exact), runs$k, runs$v))
+```
+
+On these data and this period, in each of the four runs (both funds, equal weights and the UCITS variant) every
+model has more exceptions than expected and a Kupiec exact p-value below 0.05 (the largest of the 24 p-values is
+`r pval(max_p)`).
+
+```{r}
+stopifnot(h1_exc, h1_p, max_p < 0.05)
+```
+
+```{r}
+h2 <- all(mapply(function(k, v) V[[k]][[v]]$qloss_ranking[1] == "ewma", runs$k, runs$v))
+```
+
+The model "ewma" has the lowest quantile loss in all four runs.
+
+```{r}
+stopifnot(h2)
+```
+
+```{r}
+h3 <- all(mapply(function(k, v) { s <- share(k, v); all(s["ewma"] > s[names(s) != "ewma"]) }, runs$k, runs$v))
+```
+
+The model "ewma" also has the largest share of days above the CESR limit in all four runs.
+
+```{r}
+stopifnot(h3)
+```
+
+```{r}
+h4 <- all(mapply(function(k, v) { s <- share(k, v); all(s["historical"] < s[names(s) != "historical"]) },
+                 runs$k, runs$v))
+```
+
+The model "historical" has the smallest share of days above the CESR limit in all four runs.
+
+```{r}
+stopifnot(h4)
+```
+
+## 3. The traffic light over time (F1)
+
+```{r f1, fig.cap = "F1. Exceptions among the last 250 forecasts, equal-weight funds."}
+f1 <- do.call(rbind, lapply(funds, function(k) do.call(rbind, lapply(models, function(m) {
+  s <- res$rolling[[k]]$ew[[m]]
+  data.frame(fund = fund_factor(k), model = m, date = as.Date(s$date), roll = s$roll)
+}))))
+f1$model <- factor(f1$model, levels = models)
+bands <- data.frame(ymin = c(-Inf, 4.5, 9.5), ymax = c(4.5, 9.5, Inf), zone = c("green", "yellow", "red"))
+ggplot(f1, aes(date, roll, colour = model)) +
+  geom_rect(data = bands, aes(xmin = min(f1$date), xmax = max(f1$date), ymin = ymin, ymax = ymax, fill = zone),
+            inherit.aes = FALSE, alpha = 0.12) +
+  scale_fill_manual(values = basel_cols, guide = "none") +
+  geom_hline(yintercept = 4.5, linetype = "dashed") +
+  geom_step(linewidth = 0.35) +
+  scale_colour_manual(values = okabe_ito) +
+  facet_wrap(~fund) +
+  labs(x = NULL, y = "Exceptions in the last 250 forecasts", colour = "Model",
+       caption = "Bands: Basel green 0-4, amber 5-9, red 10+. Dashed line: CESR limit (more than 4).") +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom")
+```
+
+## 4. Three episodes (F2)
+
+Exceptions per model in the three episodes fixed in the design, equal-weight funds, with the expected count
+(1% of the days in the episode).
+
+```{r}
+ep_names <- c(gfc = "Global financial crisis (2008-09-01 to 2009-06-30)",
+              covid = "COVID-19 (2020-02-17 to 2020-06-30)",
+              inflation_2022 = "Inflation shock (2022-01-01 to 2022-12-31)")
+ep_tab <- do.call(rbind, lapply(funds, function(k) do.call(rbind, lapply(names(ep_names), function(e) {
+  M <- V[[k]]$ew$models
+  row <- data.frame(Fund = fund_labels[[k]], Episode = ep_names[[e]], Days = M[[1]]$episodes[[e]]$n,
+                    Expected = num(M[[1]]$episodes[[e]]$expected), check.names = FALSE)
+  cbind(row, as.data.frame(lapply(setNames(models, models), function(m) M[[m]]$episodes[[e]]$exceptions)))
+}))))
+knitr::kable(ep_tab, row.names = FALSE)
+```
+
+```{r}
+gfc <- function(k, m) V[[k]]$ew$models[[m]]$episodes$gfc$exceptions
+h6 <- all(vapply(funds, function(k) gfc(k, "ewma") < gfc(k, "sample"), logical(1)))
+```
+
+In the 2008-09 episode "ewma" has fewer exceptions than "sample" in both equal-weight funds
+(`r gfc("us30", "ewma")` against `r gfc("us30", "sample")` in the US fund, `r gfc("eu25", "ewma")` against
+`r gfc("eu25", "sample")` in the European fund).
+
+```{r}
+stopifnot(h6)
+```
+
+```{r f2, fig.cap = "F2. COVID-19, 2020-01-15 to 2020-06-30: realised daily return (bars), minus the VaR of three models (lines) and their exceptions (points), equal-weight funds."}
+zoom <- c(as.Date("2020-01-15"), as.Date("2020-06-30"))
+f2_models <- c("ewma", "sample", "historical")
+f2 <- do.call(rbind, lapply(funds, function(k) do.call(rbind, lapply(f2_models, function(m) {
+  fc <- res$reports[[k]]$ew$forecasts[[m]]
+  data.frame(fund = fund_factor(k), model = m, date = as.Date(res$dates[[k]]),
+             realised = fc$realised, neg_var = -fc$var, exception = fc$exception)
+}))))
+f2 <- f2[f2$date >= zoom[1] & f2$date <= zoom[2], ]
+f2$model <- factor(f2$model, levels = f2_models)
+bars <- unique(f2[, c("fund", "date", "realised")])
+ggplot(f2, aes(date)) +
+  geom_col(data = bars, aes(y = realised), fill = "grey65", width = 1) +
+  geom_line(aes(y = neg_var, colour = model), linewidth = 0.5) +
+  geom_point(data = f2[f2$exception, ], aes(y = realised, colour = model), size = 1.4) +
+  scale_colour_manual(values = okabe_ito[f2_models]) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  facet_wrap(~fund) +
+  labs(x = NULL, y = "Daily return / minus VaR", colour = "Model") +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom")
+```
+
+## 5. Calendar years (F3)
+
+Exceptions per model and calendar year, equal-weight funds. A calendar year has about 250 trading days (about 260
+rows in the European file), so the Basel zone of each year's count is an approximation of the 250-day traffic light.
+
+```{r f3, fig.cap = "F3. Exceptions per model and calendar year; tile colour = Basel zone of the count.", fig.height = 5}
+f3 <- do.call(rbind, lapply(funds, function(k) do.call(rbind, lapply(models, function(m) {
+  y <- V[[k]]$ew$models[[m]]$years
+  data.frame(fund = fund_factor(k), model = m, year = as.integer(names(y)),
+             exceptions = vapply(y, `[[`, numeric(1), "exceptions"),
+             zone = vapply(y, `[[`, character(1), "zone"))
+}))))
+f3$model <- factor(f3$model, levels = rev(models))
+f3$zone <- factor(f3$zone, levels = names(basel_cols))
+ggplot(f3, aes(factor(year), model, fill = zone)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = exceptions), size = 2.6, colour = "white") +
+  scale_fill_manual(values = basel_cols, labels = c("green", "amber", "red"), drop = FALSE) +
+  facet_wrap(~fund, ncol = 1) +
+  labs(x = NULL, y = NULL, fill = "Basel zone") +
+  theme_minimal(base_size = 10) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5), panel.grid = element_blank())
+```
+
+## 6. Calibration against ranking (F4)
+
+The backtests and the CESR count measure calibration; the quantile loss ranks the models. F4 puts the two side by
+side for all four runs.
+
+```{r f4, fig.cap = "F4. Share of days above the CESR limit against quantile loss, one point per model and weighting."}
+f4 <- do.call(rbind, lapply(seq_len(nrow(runs)), function(i) {
+  k <- runs$k[i]; v <- runs$v[i]; s <- summ(k, v)
+  data.frame(fund = fund_factor(k), variant = variant_labels[[v]], model = s$model,
+             share = share(k, v)[s$model], qloss = s$qloss)
+}))
+f4$model <- factor(f4$model, levels = models)
+ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
+  geom_point(size = 2.2) +
+  geom_text(aes(label = model), size = 2.3, vjust = -0.9, show.legend = FALSE) +
+  scale_colour_manual(values = okabe_ito) +
+  scale_x_continuous(labels = function(x) paste0(100 * x, "%")) +
+  facet_wrap(~fund, scales = "free") +
+  labs(x = "Share of days above the CESR limit", y = "Quantile loss (x 1e4)", colour = "Model",
+       shape = NULL) +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+## 7. The UCITS variant (F5, F6)
+
+```{r}
+vol <- function(k, v) V[[k]][[v]]$realised_vol$full
+h5 <- all(vapply(funds, function(k) vol(k, "gmv") < vol(k, "ew"), logical(1)))
+```
+
+Over the full period the UCITS variant has a lower realised annualised volatility than equal weights in both funds
+(`r pct(vol("us30", "gmv"))` against `r pct(vol("us30", "ew"))` in the US fund, `r pct(vol("eu25", "gmv"))`
+against `r pct(vol("eu25", "ew"))` in the European fund).
+
+```{r}
+stopifnot(h5)
+```
+
+```{r f5, fig.cap = "F5. Realised annualised volatility (sd x sqrt(252)) per calendar year."}
+f5 <- do.call(rbind, lapply(funds, function(k) do.call(rbind, lapply(variants, function(v) {
+  rv <- V[[k]][[v]]$realised_vol
+  rv <- rv[names(rv) != "full"]
+  data.frame(fund = fund_factor(k), variant = variant_labels[[v]], year = as.integer(names(rv)),
+             vol = unlist(rv))
+}))))
+ggplot(f5, aes(year, vol, colour = variant)) +
+  geom_line() + geom_point(size = 1.2) +
+  scale_colour_manual(values = c("Equal weights" = "#999999", "UCITS variant" = "#000000")) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%"), limits = c(0, NA)) +
+  facet_wrap(~fund) +
+  labs(x = NULL, y = "Realised volatility", colour = NULL) +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom")
+```
+
+```{r f6, fig.cap = "F6. UCITS 5/10/40 minimum-variance weights per year, US fund (blank = not held).", fig.height = 5.5}
+W <- res$ucits_weights$us30
+f6 <- data.frame(year = rep(as.integer(rownames(W)), times = ncol(W)),
+                 asset = factor(rep(colnames(W), each = nrow(W)), levels = rev(colnames(W))),
+                 weight = as.vector(W))
+f6$weight[f6$weight <= 1e-8] <- NA
+ggplot(f6, aes(factor(year), asset, fill = weight)) +
+  geom_tile(colour = "white") +
+  scale_fill_gradient(low = "#DCEBF5", high = "#0072B2", na.value = "white",
+                      labels = function(x) paste0(100 * x, "%")) +
+  labs(x = NULL, y = NULL, fill = "Weight") +
+  theme_minimal(base_size = 9) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5), panel.grid = element_blank())
+```
+
+Backtest of the UCITS variant (same settings as section 2).
+
+```{r}
+knitr::kable(results_table("us30", "gmv"), caption = paste(fund_labels[["us30"]], "- UCITS variant"),
+             align = "lrrrrr")
+knitr::kable(results_table("eu25", "gmv"), caption = paste(fund_labels[["eu25"]], "- UCITS variant"),
+             align = "lrrrrr")
+```
+
+## 8. What the case study does not show
+
+* The funds are hypothetical: value-weighted research portfolios are not investable funds, and there are no
+  transaction costs, fees or rebalancing frictions.
+* The parametric models give a normal VaR at daily frequency; fat tails and volatility clustering are not modelled
+  beyond what each covariance estimator captures.
+* There is one historical path per fund. The results describe these data and this period; they do not establish
+  that any model is better in general.
+* This case study is not the Phase 2 evidence: the pre-registered daily study will use a different universe
+  (multi-asset UCITS ETFs including bonds), fixed before its data are seen; the overlap in market episodes is
+  acknowledged.

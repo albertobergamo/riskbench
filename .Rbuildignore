@@ -9,3 +9,4 @@
 ^AUDIT\.md$
 ^LICENSE\.md$
 ^data-raw$
+^vignettes/articles$
