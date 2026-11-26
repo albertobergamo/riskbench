@@ -1,6 +1,6 @@
 # riskbench — design (fixed before any code)
 
-Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5 and M6 sections
+Written 25 November 2026 (M2-M4 sections and milestone numbering added the same day, each before its code; M5, M6 and M7 sections
 added 26 November 2026, each before its code). This file is the specification; code, tests and documentation follow it. Changes to it are made
 by Alberto, recorded in NEWS.md, and never silently by an agent.
 
@@ -16,8 +16,11 @@ risk-management or model-validation function uses a challenger model. Typical us
 - Linear, long-only portfolios of assets with return histories (equities, ETFs, multi-asset). No derivatives, no
   non-linear pricing, no liquidity or counterparty risk.
 - A challenger and benchmarking tool. Not a certified risk system; regulatory use requires the firm's own validation.
-- Evidence behind the defaults: the pre-registered study in the author's working paper (weekly data, 2021–24 and a
-  replication on 2025–26). Daily regulatory VaR is a separate study; until it is done, documentation makes no daily claim.
+- Defaults follow market convention (EWMA with lambda = 0.94 as in RiskMetrics; one-day 99% VaR), not the author's
+  study. In that pre-registered study on weekly data (working paper in preparation; main sample 2021–24, with a
+  pre-registered replication on 2025–26), Ledoit-Wolf constant-correlation shrinkage gave better-calibrated VaR than an
+  EWMA baseline on a capped minimum-variance portfolio, with no gain on the equal-weight portfolio. Daily regulatory VaR
+  is a separate study; until it is done, documentation makes no daily claim. (Revised at M7.)
 - Data: users bring their own returns. Examples and tests use synthetic data only.
 
 ## 3. API by milestone (exported functions)
@@ -49,8 +52,11 @@ risk-management or model-validation function uses a challenger model. Typical us
   `mu` NULL or finite, length N; `level` single number in (0.5, 1); `horizon` single finite number > 0.
   w' sigma w below 0 by more than 1e-12 * max|sigma| is an error; between that and 0 it is set to 0.
 - `es_parametric(...)`, same arguments: ES = sigma_p sqrt(horizon) dnorm(z) / (1 - level) - horizon w'mu.
-- `var_historical(returns, level = 0.99)`: minus the type-1 empirical quantile at `round(1 - level, 12)` (no
-  interpolation; same convention as ucitsfolio). `es_historical()`: minus the mean of the returns at or below that quantile.
+- `var_historical(returns, level = 0.99)`: minus the type-1 empirical quantile at p = `round(1 - level, 12)` (no
+  interpolation), computed explicitly (revised at M7): with x_(1) <= ... <= x_(n) the sorted returns,
+  k = max(1, ceiling(n p - 1e-9)) and VaR = -x_(k). This equals the type-1 definition in exact decimal arithmetic and
+  does not depend on how a given R version applies `fuzz` in `stats::quantile()`. `es_historical()`: minus the mean of
+  the returns at or below x_(k).
   `returns` a non-empty finite numeric vector; `level` in (0, 1).
 - `var_forecast(returns, weights, window, type = c("parametric", "historical"), method = "ewma", level = 0.99,
   lambda = 0.94, ridge = 0)`: one-step-ahead forecasts without look-ahead. For k = 1..K, K = T - window, t = window + k:
@@ -65,7 +71,7 @@ risk-management or model-validation function uses a challenger model. Typical us
 ### M3 backtests (exceptions: realised return strictly below minus VaR)
 - `backtest_var(x, level = NULL, n_sim = 9999, seed = 1)`. `x`: a logical vector of exceptions (no NA, length >= 2) or
   a data.frame returned by `var_forecast()` (its logical column `exception` is used; when `level` is NULL it is taken
-  from the attribute "level"). `level`: single number in (0, 1), required for a vector. `n_sim`: single integer-valued
+  from the attribute "level"; a supplied `level` overrides the attribute). `level`: single number in (0, 1), required for a vector. `n_sim`: single integer-valued
   number >= 99. `seed`: NULL (use the current random stream) or a single finite number; when not NULL the generator is
   seeded for the computation and the caller's random state is restored afterwards. p = 1 - level, n, x = number of
   exceptions, rate = x / n, expected = n p.
@@ -77,7 +83,9 @@ risk-management or model-validation function uses a challenger model. Typical us
     and LR_ind = 0 when n01 + n11 = 0 or n00 + n10 = 0; LR_cc = LR_uc + LR_ind; asymptotic p-values chi-squared(1) and
     chi-squared(2).
   - Monte Carlo p-values: first n_sim iid Bernoulli(p) sequences of length n (for LR_cc), then n_sim iid Bernoulli(x/n)
-    sequences (for LR_ind); p_mc = (1 + #{LR* >= LR - 1e-12}) / (n_sim + 1); `p_ind_mc` is NA when x = 0 or x = n.
+    sequences (for LR_ind); sequence j is 1{u < prob} for the j-th consecutive block of n uniforms from `runif`, and the
+    sequences are generated in blocks of at most max(1, floor(2^20 / n)) sequences (revised at M7: memory, identical
+    draws and results); p_mc = (1 + #{LR* >= LR - 1e-12}) / (n_sim + 1); `p_ind_mc` is NA when x = 0 or x = n.
   - CESR/10-788: only when level = 0.99 (within 1e-12) and n >= 250: exceptions among the last 250 observations and
     `breach` = that count > 4; otherwise NA. Basel: same applicability, zone and plus factor of that count.
   - Value: a list of class "riskbench_backtest": n, exceptions, rate, expected, level, kupiec (lr, p_asymptotic,
@@ -94,7 +102,8 @@ risk-management or model-validation function uses a challenger model. Typical us
   (else an error suggesting `cov_model(..., ridge = )`). `issuers`: NULL (each asset its own issuer) or a length-N vector
   without NA, compared as character. `upper`: one number or length N, each in (0, 1]. 0 < single < max <= 1,
   0 < aggregate <= 1.
-- Algorithm (binding; constants TOL = 1e-9, SLACK = 1e-11, EPS = 1e-10, MAX_NODES = 200000): work on
+- Algorithm (binding; constants TOL = 1e-9, SLACK = 1e-11, EPS = 1e-10, MAX_NODES = 200000, the last returned by the
+  internal function `ucits_max_nodes()` so that tests can lower it): work on
   S = sigma / mean(diag(sigma)). Issuer states: small (e_g <= single), big (e_g <= max, counted in the aggregate), free
   (e_g <= max, counted through s_g >= e_g - single, s_g >= 0). An issuer with min(sum of its `upper`, max) <=
   single + 1e-15 starts small, the others free. Node relaxation: QP in (w, s) with Hessian blockdiag(2 S, EPS I),
@@ -145,7 +154,9 @@ risk-management or model-validation function uses a challenger model. Typical us
     `model '<m>': unknown model; use one of sample, ewma, lw_identity, lw_cc, rmt_clip, historical`
   - list form: names missing, empty or NA: `every element of models must have a non-empty name`
   - both forms: `model names must be unique`
-  - list form, per element in this order: not a list: `model '<m>': must be a list`; other element names:
+  - list form, per element in this order: not a list: `model '<m>': must be a list`; a non-empty element without
+    names or with an empty or NA name: `model '<m>': every element must be named`; a repeated element name:
+    `model '<m>': duplicated element(s) <names, comma-separated>` (both revised at M7); other element names:
     `model '<m>': unknown element(s) <names, comma-separated>; allowed: type, method, lambda, ridge`; `type` not a single
     string equal to one of the two: `model '<m>': type must be "parametric" or "historical"`; historical with any other
     element: `model '<m>': a historical model takes no method, lambda or ridge`; parametric without a valid `method`
@@ -227,6 +238,28 @@ risk-management or model-validation function uses a challenger model. Typical us
   `* Vignette "A VaR challenger in practice"`.
 - `.gitignore` adds `inst/doc`, `doc`, `Meta`; `.Rbuildignore` adds `^doc$`, `^Meta$`.
 
+### M7 audit (fixes, coverage, claims against evidence)
+Items, each with its tests; the sections above carry the binding definitions ("revised at M7").
+- A1 `skip_if_not_installed("jsonlite")` as the first line of the fixture tests U1, U2 (test-var.R) and U3
+  (test-var-forecast.R).
+- A2 Monte Carlo in blocks (M3): an internal `bt_mc_pvalues(x, p, lr_cc, lr_ind, n_sim, chunk)` returns
+  `c(p_cc_mc, p_ind_mc)`; `backtest_var()` calls it with chunk = max(1, floor(2^20 / n)). For any seed and any chunk >= 1
+  its result is identical to the M3 single-matrix computation.
+- A3 Documentation of `backtest_var(level)`: a supplied level overrides `attr(x, "level")` (behaviour unchanged).
+- A4 `ucits_gmv()` error paths tested with `testthat::local_mocked_bindings()`: MAX_NODES (via `ucits_max_nodes()`),
+  the numerical failure with no free issuer to branch on, and the post-condition failure.
+- A5 `validation_report()` element names: the two checks added in the M5 section.
+- A6 Historical VaR at near-integer n p (M2): explicit order statistic. Fixture `quantile_edges.json` (generator
+  tools/fixtures/gen_m7_quantile.py, exact rational arithmetic) holds 9 point cases (4 where the double n p lies just
+  above an integer, so a ceiling on the double or numpy's inverted_cdf picks x_(k+1)) and a 60-step rolling historical
+  forecast at level 0.93, window 100, one asset with weight 1. The M2 fixtures already agree with the explicit rule.
+- A7 Claims: the section-2 wording on defaults and evidence, copied in the same words into README.md ("Scope and
+  limits") and the vignette (section 6).
+- A8 Vignette: the variable `T` renamed `n_obs` (it masked `TRUE`); nothing else changes, and the guards still pass.
+- Coverage with covr (not added to DESCRIPTION), per file, with the uncovered lines of R/ listed.
+- AUDIT.md (written by the reviewer after the code review, excluded from the build): the mutant table M1-M7, coverage,
+  every claim in DESCRIPTION, README, vignette and help pages with its evidence, and the status of each open item.
+
 ## 4. Test strategy (every milestone)
 1. Expected values from reference implementations validated in the pre-registered study, cross-checked against
    independent oracles before they are written: scikit-learn (LW identity), the authors' covCor (LW constant correlation).
@@ -251,7 +284,9 @@ risk-management or model-validation function uses a challenger model. Typical us
   unchanged with a non-NULL seed, all M5 mutants killed, check clean.
 - M6 vignette, README, NEWS, 0.1.0 — DONE when the vignette builds inside `R CMD check` with every guard passing,
   the README example runs, DESCRIPTION, NEWS and the ignore files are as specified, check clean.
-- M7 audit (coverage, mutant table, claims against evidence).
+- M7 audit — DONE when A1-A8 are in place with their tests, the new fixtures match exactly (order statistics), A2 is
+  identical to the M3 computation for every tested seed and chunk, all M7 mutants are killed, coverage is reported, the
+  whole suite and check are clean, and AUDIT.md is committed.
 
 ## 6. Provenance
 Reference code: Tesi_Trading repository (branch thesis-mark2.0), python_scripts/cov_estimators.py, checks/ref_covCor.py,
