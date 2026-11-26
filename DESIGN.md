@@ -335,7 +335,45 @@ results/replication/exploratory/explore.py. Fixture files record the generator's
   ucits_ref.py) and stored in tests/testthat/fixtures/case_study.json; a script compares the package output with it
   before the article is committed.
 
-### S2-S4 (specified at their step)
-S2 figures (ggplot2 in Suggests, used only by the article), S3 pkgdown site with an article "Case study: three crises
-and the CESR rule" and continuous integration, S4 README with the main figure and badges.
+### S2 results in R, article and figures (specified 26 November 2026, after the S1 reference results)
+- `tools/case_study_run.R` (run by hand, not part of the package): loads the package, reads the two extdata files,
+  runs the four backtests of S1 (two funds x equal weights and UCITS variant, `n_sim = 9999`, `seed = 1`), computes the
+  fixed views exactly as tools/fixtures/gen_case_study.py, compares them with tests/testthat/fixtures/case_study.json
+  (counts, dates, zones and model names exactly; LR and p values 1e-9 relative, absolute below 1; mean VaR, quantile
+  loss, VaR checksums and realised volatility 1e-10 relative; UCITS weights 1e-8 absolute) and stops on any mismatch;
+  only then it writes `vignettes/articles/case-study-results.rds` (the four reports, the yearly UCITS weights and the
+  views) and `man/figures/README-traffic-light.png`.
+- `vignettes/articles/case-study.Rmd`, title "Case study: three crises and the CESR rule", a pkgdown article (not
+  built by R CMD check): reads the .rds only, so it builds in seconds and has no network access. Every number in the
+  prose is inline R code. Every data-dependent sentence is asserted by `stopifnot()` in a chunk with `echo = FALSE`.
+  Sections: (1) data, funds and the order of commits (design 262adc2, then data f93cd33, then results); (2) full-period
+  results per fund (exceptions and expected, Kupiec exact p, share of days above the CESR limit, quantile loss); (3) F1;
+  (4) the three episodes (table) and F2; (5) F3; (6) calibration against ranking: F4; (7) the UCITS variant: F5, F6 and
+  its backtest table; (8) what the case study does not show (hypothetical funds, no costs, normal VaR at daily
+  frequency, one historical path, not the Phase 2 evidence, no claim that a model is better in general).
+- Figures (ggplot2, in Suggests; Okabe-Ito colours for models; Basel colours green #2E7D32, amber #F9A825,
+  red #C62828; one facet per fund, labelled "US: 30 industries" and "Europe: 25 size/value portfolios"):
+  - F1 traffic light: rolling count of exceptions over the last 250 forecasts per model, equal-weight funds, background
+    bands 0-4 green, 5-9 amber, 10 or more red, a dashed line at the CESR limit (more than 4).
+  - F2 COVID-19 zoom, 2020-01-15 to 2020-06-30: realised daily return as bars, minus the VaR of "ewma", "sample" and
+    "historical" as lines, exceptions as points.
+  - F3 heatmap, model x calendar year 2007-2025: tile colour = Basel zone of the year's count, label = count.
+  - F4 calibration against ranking: x = share of days above the CESR limit, y = quantile loss, one labelled point per
+    model, equal-weight and UCITS variants as shapes.
+  - F5 realised annualised volatility per year, equal weights against the UCITS variant.
+  - F6 UCITS weights, asset x year heatmap, US fund.
+- README figure: F1 for the US fund only, 1600 x 900 px, saved by the run script.
+
+### S3 website and continuous integration
+- pkgdown with Bootstrap 5 (`_pkgdown.yml`): home = README; navbar: Get started (the vignette), Case study (the
+  article), Reference (grouped: covariance models; VaR and forecasts; backtests; UCITS; validation report), Audit (link
+  to AUDIT.md on GitHub), News. Deployed to GitHub Pages (https://albertobergamo.github.io/riskbench/) by the r-lib
+  pkgdown workflow; R-CMD-check workflow (r-lib check-standard) on macOS, Windows and Ubuntu.
+- DESCRIPTION: `Version: 0.2.0`; `URL` adds the site; Suggests adds `ggplot2`. `.Rbuildignore` adds `^_pkgdown\.yml$`,
+  `^docs$`, `^pkgdown$`, `^\.github$`, `^vignettes/articles$`.
+
+### S4 README
+- Top: the F1 figure, then one paragraph with the case study's headline in descriptive words (numbers from the fixture,
+  each checked by the run script), badges (R-CMD-check, version, licence; coverage 100% as text with the date of
+  the audit), links to the site and the case study. The rest of the README is kept.
 
