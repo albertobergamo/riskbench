@@ -20,7 +20,8 @@ logical column \code{exception} is used. For the print method, a
 
 \item{level}{A single number in (0, 1). Required when \code{x} is a vector; when
 \code{x} is a data frame and \code{level} is \code{NULL} it is taken from
-\code{attr(x, "level")}.}
+\code{attr(x, "level")}. When x is a data frame, a supplied level overrides
+attr(x, "level").}
 
 \item{n_sim}{A single integer-valued number, at least 99: the number of
 Monte Carlo sequences.}

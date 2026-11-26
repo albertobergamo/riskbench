@@ -1,4 +1,5 @@
 test_that("U3 forecasts match fixtures", {
+  skip_if_not_installed("jsonlite")
   fx <- jsonlite::read_json(test_path("fixtures", "var_models.json"))
   ret <- do.call(rbind, lapply(fx$forecast_returns, unlist))
   wmat <- do.call(rbind, lapply(fx$forecast_weights_matrix, unlist))

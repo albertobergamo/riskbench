@@ -50,7 +50,7 @@ ucits_gmv <- function(sigma, issuers = NULL, upper = 1, single = 0.05,
                       max = 0.10, aggregate = 0.40) {
   TOL <- 1e-9
   SLACK <- 1e-11
-  MAX_NODES <- 200000
+  MAX_NODES <- ucits_max_nodes()
   v <- ucits_check_inputs(sigma, issuers, upper, single, max, aggregate)
   n <- nrow(sigma)
   labels <- v$labels
@@ -247,6 +247,9 @@ ucits_node <- function(S, upper, A, state, single, cap, aggregate, SLACK) {
 }
 
 EPS_S <- 1e-10
+
+# Node limit of the branch and bound (a function so that tests can lower it).
+ucits_max_nodes <- function() 200000
 
 # Exact QP on the support B of large issuers (no slack, no s).
 ucits_polish <- function(S, upper, A, B, single, cap, aggregate, w_inc) {

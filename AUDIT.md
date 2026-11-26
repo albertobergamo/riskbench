@@ -1,0 +1,103 @@
+# riskbench 0.1.0 — audit (M7)
+
+26 November 2026. Author: Alberto Bergamo. Reviewer: Claude, independent of the agent that wrote the code (Claude Code).
+State: the M7 code on top of commit e14d384 (M7 spec). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
+
+## 1. Summary
+- `R CMD check --as-cran` (devtools, without the PDF manual): 0 errors, 0 warnings, 0 notes. The vignette is rebuilt inside
+  the check, so its four guards (G1-G4) hold.
+- Tests: 1619 expectations pass, none skipped.
+- Coverage: 99.53% of R/ lines; 3 lines are not covered (section 3).
+- Mutation testing: 81 of 81 planned mutants killed over M1-M7 (section 2).
+- Claims: every claim in DESCRIPTION, README, the vignette and the help pages maps to a test, a fixture or a cited source
+  (section 4). Two wordings were corrected during review (section 5, F2 and F5).
+
+## 2. Mutation testing
+Rule: a mutant is KILLED only if the test run completes and at least one test fails; a failure caused by an error that
+the mutated code raises counts. Mutants are applied one at a time; file checksums are equal before and after the run.
+
+| Milestone | Mutants | Killed | Record |
+|---|---|---|---|
+| M1 `cov_model()` | 14 | 14 | commit 566861d |
+| M2 VaR, ES, `var_forecast()` | 13 | 13 | commit 8738acd |
+| M3 `backtest_var()`, `basel_zone()` | 14 | 14 | commit f793f8a |
+| M4 `ucits_gmv()`, `ucits_compliance()` | 11 | 11 | M4 code review (3 of them through the spec's own error paths) |
+| M5 `validation_report()` | 19 | 19 | commit 15d8181; 11 numeric mutants pretested in Python (tools/fixtures/pretest_m5.py) |
+| M6 vignette, README | – | – | no new code |
+| M7 audit fixes | 10 | 10 | this commit |
+| **Total** | **81** | **81** | |
+
+One mutant was excluded in advance as equivalent: in M5, a non-strict exception indicator in the quantile loss changes
+nothing, because u_t = realised_t + var_t = 0 at a tie. The Python pretest confirmed it.
+
+## 3. Coverage (covr, test suite)
+| File | Coverage |
+|---|---|
+| R/backtest.R | 100.00% |
+| R/report.R | 100.00% |
+| R/var.R | 100.00% |
+| R/var_forecast.R | 100.00% |
+| R/ucits.R | 98.88% |
+| R/cov_model.R | 98.77% |
+| **Total** | **99.53%** |
+
+Uncovered lines, all on error or degenerate paths:
+- R/cov_model.R:105, the `"lw_identity"` early return when the demeaned sample covariance is exactly m I (d2 = 0).
+- R/ucits.R:66, an infeasible root relaxation (for example fewer than 10 issuers, so the 10% caps sum to less than 1). The
+  infeasible fixture case is detected deeper in the tree ("no incumbent"), not at the root.
+- R/ucits.R:167, non-finite `single`, `max` or `aggregate`.
+
+## 4. Claims against evidence
+| # | Where | Claim | Evidence | Status |
+|---|---|---|---|---|
+| C1 | DESCRIPTION, README | Five covariance models | test-cov-model T1-T9; cov_models.json from the study's references within 1e-10; oracles scikit-learn `ledoit_wolf` and the authors' covCor (DESIGN M1) | holds |
+| C2 | DESCRIPTION, README | Parametric (normal) and historical VaR and ES | test-var U1, U2, U9; var_models.json; quantile_edges.json (exact rational arithmetic) | holds |
+| C3 | DESCRIPTION, README, vignette | Rolling one-step-ahead forecasts without look-ahead | test-var-forecast U3 (fixtures), U4 (perturbing row t leaves forecasts up to t unchanged) | holds |
+| C4 | DESCRIPTION, README | Kupiec and Christoffersen tests, exact and Monte Carlo p-values | test-backtest B1 (1e-9), B2 (within 4 SE of 200,000-draw references), B3, B9 (block Monte Carlo identical to M3) | holds |
+| C5 | DESCRIPTION, README, vignette | CESR/10-788: more than 4 exceptions in 250 days at 99% | B1, B6. Source: CESR guidelines, Box 17 point 6 (text on the ESMA site): senior management and, where applicable, the competent authority are informed at least quarterly when overshootings exceed 4 at 99% over the most recent 250 business days | holds; see O4 |
+| C6 | DESCRIPTION, README, vignette | Basel traffic-light zones and plus factors | B6. Source: BCBS (1996); the same addends appear in CRR Art. 366, Table 1 | holds |
+| C7 | DESCRIPTION, README | Exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits | test-ucits U1 (weights 1e-8, objectives 1e-10), U4 (in-R brute force on 4 instances, 2 binding); reference checked against brute force and SCIP (DESIGN M4); post-condition U9(iii) | holds (exact up to the stated solver tolerances) |
+| C8 | DESCRIPTION, README, vignette | Validation report ranking models by quantile loss | test-report V1-V7; report.json; quantile loss checked against the max-form pinball loss (Gneiting 2011) | holds |
+| C9 | README | How the numbers are checked (fixtures, oracles, mutation testing, clean check) | sections 1-2 of this file | holds |
+| C10 | README, vignette, DESIGN §2 | Defaults follow market convention (EWMA lambda 0.94, one-day 99% VaR) | `var_forecast()` defaults `method = "ewma"`, `lambda = 0.94`, `level = 0.99`, horizon 1 | holds |
+| C11 | README, vignette, DESIGN §2 | In the author's pre-registered weekly study, Ledoit-Wolf constant correlation gave better-calibrated VaR than an EWMA baseline on a capped minimum-variance portfolio, with no gain on equal weights | Locked analysis on branch thesis-mark2.0 (PREREG_H2 locked a626da8/56c3032; test 42c7277): established on QLIKE; 99% exceptions 8.2% (EWMA baseline) and 2.2% (Ledoit-Wolf) against 1% expected; no gain on the equal-weight portfolio. For the 2025-26 replication only its pre-registration is claimed, not its outcome. The working paper is "in preparation" | holds; wording revised at M7 (F2) |
+| C12 | README, vignette | No claim about daily regulatory VaR | no such statement in DESCRIPTION, README, vignette or help pages | holds |
+| C13 | vignette | G1-G4 (which models breach CESR; the lowest quantile loss does not breach; GMV compliant; GMV in-sample VaR at most equal weights) | `stopifnot()` in hidden chunks, run on every build; seed 2 is the first in 1..50 that passes | holds |
+| C14 | vignette | Kupiec p-value exact binomial; Christoffersen p-values Monte Carlo | R/backtest.R; DESIGN M3 | holds; corrected at M6 review (F5) |
+| C15 | help `var_historical` | Explicit type-1 order statistic; `stats::quantile(type = 1)` can return x_(k+1) | test-var U9; R 4.5.2 returns rank k+1 at all 4 edge points (F1) | holds |
+| C16 | help `backtest_var` | A supplied `level` overrides `attr(x, "level")` | B5 | holds |
+
+## 5. Findings during review
+- F1 Historical VaR depended on how `stats::quantile(type = 1)` rounds n p. On R 4.5.2 it returns x_(k+1) at n = 100 and
+  200 (level 0.93), 600 (0.915) and 750 (0.916). With levels of three decimals in [0.900, 0.999] and n <= 5000, 88 (level, n)
+  pairs are affected; none at the standard levels 0.9, 0.95, 0.975, 0.99, 0.995, 0.999. Fixed with an explicit order
+  statistic. The M2 fixtures are unchanged and still match.
+- F2 DESIGN §2, README and the vignette said "evidence behind the defaults: the pre-registered study", but the study
+  favours Ledoit-Wolf constant correlation while the default is EWMA, and the working paper is not public. Reworded (C10, C11).
+- F3 The M3 Monte Carlo allocated an n x n_sim matrix (about 200 MB for ten daily years). Now computed in blocks with
+  identical draws and identical results (B9).
+- F4 The node limit, the no-free-issuer numerical failure and the post-condition of `ucits_gmv()` were untested. Now
+  tested with mocked bindings (U9).
+- F5 Vignette: the Kupiec p-value was described as Monte Carlo (fixed at M6 review); the variable `T` masked `TRUE`
+  (renamed `n_obs`).
+- F6 `validation_report()` accepted unnamed or duplicated elements inside a model (the first duplicate won silently).
+  Now rejected (V6).
+- F7 Reviewer's own errors: the M4 prompt suggested brute-force thresholds 0.08/0.15/0.40, which are infeasible with 8-10
+  issuers (the implementer used 0.15/0.25/0.50); the M6 prompt forbade changes to man/ although `devtools::document()`
+  regenerates riskbench-package.Rd from DESCRIPTION.
+
+## 6. Open items
+- O1 Tests for the three uncovered lines (section 3).
+- O2 ucitsfolio (separate package) also calls `stats::quantile(type = 1)` and is exposed to F1; to be fixed there.
+- O3 The daily regulatory VaR study (Phase 2) comes before any daily claim.
+- O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is
+  visible) but raises no flag; an optional flag could be added.
+- O5 The check ran without the PDF manual; run `R CMD check` with the manual (needs LaTeX) before any CRAN submission.
+- O6 Not yet published; README installs from source.
+
+## 7. Reproduction
+- Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`, `python tools/fixtures/gen_m7_quantile.py <out>`
+  (Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the Tesi_Trading references.
+  Each fixture records the sha256 of its generator.
+- Check: `_R_CHECK_SYSTEM_CLOCK_=0 Rscript -e 'devtools::document(); devtools::test(); devtools::check(document = FALSE, error_on = "warning")'`.
+- Coverage: `Rscript -e 'print(covr::package_coverage(), group = "filename")'`.

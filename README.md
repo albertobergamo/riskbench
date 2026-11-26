@@ -65,9 +65,11 @@ validation_report(r, w, window = 100, models = models, level = 0.95,
 - Linear, long-only portfolios of assets with return histories (equities, ETFs, multi-asset). No derivatives, no
   non-linear pricing, no liquidity or counterparty risk.
 - A challenger and benchmarking tool. Not a certified risk system; regulatory use requires the firm's own validation.
-- Evidence behind the defaults: the pre-registered study in the author's working paper (weekly data, 2021–24 and a
-  replication on 2025–26). Daily regulatory VaR is a separate study; until it is done, the documentation makes no
-  daily claim.
+- Defaults follow market convention (EWMA with lambda = 0.94 as in RiskMetrics; one-day 99% VaR), not the author's
+  study. In that pre-registered study on weekly data (working paper in preparation; main sample 2021–24, with a
+  pre-registered replication on 2025–26), Ledoit-Wolf constant-correlation shrinkage gave better-calibrated VaR than an
+  EWMA baseline on a capped minimum-variance portfolio, with no gain on the equal-weight portfolio. Daily regulatory VaR
+  is a separate study; until it is done, documentation makes no daily claim.
 - Data: users bring their own returns. Examples and tests use synthetic data only.
 
 ## Licence

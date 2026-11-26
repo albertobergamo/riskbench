@@ -168,6 +168,11 @@ test_that("V6 every validation rule raises its error, in the specified order", {
   expect_error(vr(list(a = list(method = "ewma"), a = list(method = "sample"))),
                "model names must be unique", fixed = TRUE)
   expect_error(vr(list(a = "ewma")), "model 'a': must be a list", fixed = TRUE)
+  me <- "model 'a': every element must be named"
+  expect_error(vr(list(a = list("ewma"))), me, fixed = TRUE)
+  expect_error(vr(list(a = list(method = "ewma", 1))), me, fixed = TRUE)
+  expect_error(vr(list(a = list(method = "ewma", method = "sample"))),
+               "model 'a': duplicated element(s) method", fixed = TRUE)
   expect_error(vr(list(a = list(method = "ewma", foo = 1, bar = 2))),
                "model 'a': unknown element(s) foo, bar; allowed: type, method, lambda, ridge",
                fixed = TRUE)

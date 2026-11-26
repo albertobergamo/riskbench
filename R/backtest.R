@@ -37,7 +37,8 @@
 #'   `"riskbench_backtest"` object.
 #' @param level A single number in (0, 1). Required when `x` is a vector; when
 #'   `x` is a data frame and `level` is `NULL` it is taken from
-#'   `attr(x, "level")`.
+#'   `attr(x, "level")`. When x is a data frame, a supplied level overrides
+#'   attr(x, "level").
 #' @param n_sim A single integer-valued number, at least 99: the number of
 #'   Monte Carlo sequences.
 #' @param seed `NULL` (use the current random stream) or a single finite number.
@@ -140,25 +141,10 @@ backtest_var <- function(x, level = NULL, n_sim = 9999, seed = 1) {
   lr_cc <- lr_uc + lr_ind
 
   # Monte Carlo
-  sim_counts <- function(prob) {
-    m <- matrix(stats::runif(n * n_sim) < prob, nrow = n, ncol = n_sim)
-    s0 <- m[-n, , drop = FALSE]
-    s1 <- m[-1L, , drop = FALSE]
-    list(x = colSums(m),
-         n00 = colSums(!s0 & !s1), n01 = colSums(!s0 & s1),
-         n10 = colSums(s0 & !s1), n11 = colSums(s0 & s1))
-  }
-  mc_p <- function(sim, obs) (1 + sum(sim >= obs - 1e-12)) / (n_sim + 1)
-  s_cc <- sim_counts(p)
-  lr_cc_sim <- bt_lr_uc(s_cc$x, n, p) +
-    bt_lr_ind(s_cc$n00, s_cc$n01, s_cc$n10, s_cc$n11)
-  p_cc_mc <- mc_p(lr_cc_sim, lr_cc)
-  if (n_exc == 0L || n_exc == n) {
-    p_ind_mc <- NA_real_
-  } else {
-    s_ind <- sim_counts(n_exc / n)
-    p_ind_mc <- mc_p(bt_lr_ind(s_ind$n00, s_ind$n01, s_ind$n10, s_ind$n11), lr_ind)
-  }
+  mc <- bt_mc_pvalues(x, p, lr_cc, lr_ind, n_sim,
+                      chunk = max(1L, floor(2^20 / n)))
+  p_cc_mc <- mc[1L]
+  p_ind_mc <- mc[2L]
 
   christoffersen <- list(
     n00 = n00, n01 = n01, n10 = n10, n11 = n11,
@@ -257,4 +243,34 @@ bt_lr_ind <- function(n00, n01, n10, n11) {
   out <- -2 * (ll0 - ll1)
   out[(n01 + n11) == 0 | (n00 + n10) == 0] <- 0
   out
+}
+
+# Monte Carlo p-values of LR_cc (Bernoulli(p) sequences) and LR_ind
+# (Bernoulli(x/n) sequences, NA when x = 0 or x = n). Sequences are drawn in
+# blocks of at most `chunk` columns of n uniforms each, all LR_cc blocks
+# first, so the draws equal those of a single n x n_sim matrix per test.
+bt_mc_pvalues <- function(x, p, lr_cc, lr_ind, n_sim, chunk) {
+  n <- length(x)
+  n_exc <- sum(x)
+  count_ge <- function(prob, stat, obs) {
+    count <- 0
+    done <- 0
+    while (done < n_sim) {
+      size <- min(chunk, n_sim - done)
+      m <- matrix(stats::runif(n * size) < prob, nrow = n, ncol = size)
+      s0 <- m[-n, , drop = FALSE]
+      s1 <- m[-1L, , drop = FALSE]
+      sim <- stat(colSums(m), colSums(!s0 & !s1), colSums(!s0 & s1),
+                  colSums(s0 & !s1), colSums(s0 & s1))
+      count <- count + sum(sim >= obs - 1e-12)
+      done <- done + size
+    }
+    (1 + count) / (n_sim + 1)
+  }
+  p_cc_mc <- count_ge(p, function(k, n00, n01, n10, n11)
+    bt_lr_uc(k, n, p) + bt_lr_ind(n00, n01, n10, n11), lr_cc)
+  p_ind_mc <- if (n_exc == 0L || n_exc == n) NA_real_ else
+    count_ge(n_exc / n, function(k, n00, n01, n10, n11)
+      bt_lr_ind(n00, n01, n10, n11), lr_ind)
+  c(p_cc_mc, p_ind_mc)
 }

@@ -16,10 +16,14 @@
 #' `1e-12 * max(abs(sigma))` is an error; a smaller negative value (rounding)
 #' is set to zero.
 #'
-#' The historical functions use the empirical distribution of `returns`:
-#' VaR is minus the type-1 quantile (no interpolation, see [stats::quantile()])
-#' at probability `round(1 - level, 12)`; ES is minus the mean of the returns at
-#' or below that quantile.
+#' The historical functions use the empirical distribution of `returns`.
+#' With `p = round(1 - level, 12)` and `x_(1) <= ... <= x_(n)` the sorted
+#' returns, VaR is `-x_(k)` with `k = max(1, ceiling(n * p - 1e-9))`: the
+#' type-1 quantile (no interpolation) in exact decimal arithmetic. It is
+#' computed explicitly because `stats::quantile(type = 1)` can return
+#' `x_(k + 1)` when the floating-point product `n * p` lies just above an
+#' integer (for example `n = 100`, `level = 0.93`). ES is minus the mean of the
+#' returns at or below `x_(k)`.
 #'
 #' @param sigma A finite, symmetric (within `1e-12` relative) numeric N x N
 #'   covariance matrix of the asset returns over one period.
@@ -71,7 +75,9 @@ es_historical <- function(returns, level = 0.99) {
 }
 
 hist_quantile <- function(returns, level) {
-  stats::quantile(returns, probs = round(1 - level, 12), type = 1, names = FALSE)
+  x <- sort(returns)
+  k <- max(1, ceiling(length(x) * round(1 - level, 12) - 1e-9))
+  x[k]
 }
 
 check_historical_args <- function(returns, level) {

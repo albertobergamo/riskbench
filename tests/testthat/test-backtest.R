@@ -150,3 +150,54 @@ test_that("B8 print shows the main sections and returns its argument invisibly",
   bt2 <- backtest_var(x[1:100], 0.95, n_sim = 199)
   expect_output(print(bt2), "not applicable")
 })
+
+test_that("B9 block Monte Carlo is identical to the M3 single-matrix computation", {
+  # Verbatim copy of the M3 Monte Carlo code (git show HEAD:R/backtest.R at M6).
+  m3_reference <- function(x, p, lr_cc, lr_ind, n_sim) {
+    n <- length(x)
+    n_exc <- sum(x)
+    bt_lr_uc <- riskbench:::bt_lr_uc
+    bt_lr_ind <- riskbench:::bt_lr_ind
+    # Monte Carlo
+    sim_counts <- function(prob) {
+      m <- matrix(stats::runif(n * n_sim) < prob, nrow = n, ncol = n_sim)
+      s0 <- m[-n, , drop = FALSE]
+      s1 <- m[-1L, , drop = FALSE]
+      list(x = colSums(m),
+           n00 = colSums(!s0 & !s1), n01 = colSums(!s0 & s1),
+           n10 = colSums(s0 & !s1), n11 = colSums(s0 & s1))
+    }
+    mc_p <- function(sim, obs) (1 + sum(sim >= obs - 1e-12)) / (n_sim + 1)
+    s_cc <- sim_counts(p)
+    lr_cc_sim <- bt_lr_uc(s_cc$x, n, p) +
+      bt_lr_ind(s_cc$n00, s_cc$n01, s_cc$n10, s_cc$n11)
+    p_cc_mc <- mc_p(lr_cc_sim, lr_cc)
+    if (n_exc == 0L || n_exc == n) {
+      p_ind_mc <- NA_real_
+    } else {
+      s_ind <- sim_counts(n_exc / n)
+      p_ind_mc <- mc_p(bt_lr_ind(s_ind$n00, s_ind$n01, s_ind$n10, s_ind$n11), lr_ind)
+    }
+    c(p_cc_mc, p_ind_mc)
+  }
+  set.seed(4)
+  xs <- list(runif(37) < 0.05, rep(FALSE, 40), rep(TRUE, 20))
+  p <- 0.05
+  n_sim <- 250
+  for (x in xs) {
+    n <- length(x)
+    a <- x[-n]
+    b <- x[-1L]
+    lr_ind <- riskbench:::bt_lr_ind(sum(!a & !b), sum(!a & b), sum(a & !b), sum(a & b))
+    lr_cc <- riskbench:::bt_lr_uc(sum(x), n, p) + lr_ind
+    for (s in 1:3) {
+      for (chunk in c(1, 7, 250, 1000)) {
+        set.seed(s)
+        ref <- m3_reference(x, p, lr_cc, lr_ind, n_sim)
+        set.seed(s)
+        got <- riskbench:::bt_mc_pvalues(x, p, lr_cc, lr_ind, n_sim, chunk)
+        expect_identical(got, ref, info = paste("n", length(x), "seed", s, "chunk", chunk))
+      }
+    }
+  }
+})

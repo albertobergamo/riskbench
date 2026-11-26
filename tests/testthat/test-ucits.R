@@ -171,3 +171,30 @@ test_that("U8 an exposure equal to single is not large", {
   r2 <- ucits_compliance(c(0.5, 0.5), c("a", "b"))
   expect_false(r2$compliant)
 })
+
+test_that("U9 error paths: node limit, no free issuer, post-condition", {
+  fx <- load_fixture("ucits_gmv.json")
+  cs <- fx$cases$singleton_n32_0
+  expect_true(cs$binding)
+  w <- run_case(cs)
+  expect_gt(attr(w, "nodes"), 1)
+  local({
+    local_mocked_bindings(ucits_max_nodes = function() 1)
+    expect_error(run_case(cs), "branch and bound exceeded 1 nodes", fixed = TRUE)
+  })
+  sigma20 <- diag(seq(1, 2, length.out = 20)) * 1e-4
+  local({
+    local_mocked_bindings(ucits_node = function(S, upper, A, state, ...)
+      list(w = c(0.5, 0.5, rep(0, ncol(A) - 2)), f = 0))
+    expect_error(ucits_gmv(sigma20),
+                 "numerical failure: infeasible relaxation point with no free issuer to branch on",
+                 fixed = TRUE)
+  })
+  local({
+    local_mocked_bindings(ucits_polish = function(S, upper, A, ...)
+      c(1, rep(0, ncol(A) - 1)))
+    expect_error(ucits_gmv(sigma20),
+                 "numerical failure: returned weights violate the constraints",
+                 fixed = TRUE)
+  })
+})

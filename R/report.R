@@ -170,6 +170,11 @@ vr_model_spec <- function(m, el) {
   err <- function(...) stop("model '", m, "': ", ..., call. = FALSE)
   if (!is.list(el)) err("must be a list")
   en <- names(el)
+  if (length(el) && (is.null(en) || anyNA(en) || any(en == "")))
+    err("every element must be named")
+  dup <- unique(en[duplicated(en)])
+  if (length(dup))
+    err("duplicated element(s) ", paste(dup, collapse = ", "))
   if (is.null(en)) en <- rep("", length(el))
   bad <- en[!en %in% c("type", "method", "lambda", "ridge")]
   if (length(bad))

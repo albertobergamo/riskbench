@@ -4,6 +4,7 @@ load_var_fixture <- function() {
 to_mat <- function(rows) do.call(rbind, lapply(rows, function(r) unlist(r)))
 
 test_that("U1 parametric VaR and ES match fixtures", {
+  skip_if_not_installed("jsonlite")
   fx <- load_var_fixture()$parametric
   expect_gt(length(fx), 0)
   for (cs in fx) {
@@ -18,6 +19,7 @@ test_that("U1 parametric VaR and ES match fixtures", {
 })
 
 test_that("U2 historical VaR and ES match fixtures", {
+  skip_if_not_installed("jsonlite")
   fx <- load_var_fixture()$historical
   expect_gt(length(fx), 0)
   for (cs in fx) {
@@ -84,4 +86,25 @@ test_that("U8 relations between the measures", {
   r <- rnorm(400, sd = 0.01)
   for (lv in c(0.9, 0.95, 0.99))
     expect_gte(es_historical(r, lv), var_historical(r, lv))
+})
+
+test_that("U9 historical VaR, ES and forecast at near-integer n p match exactly", {
+  skip_if_not_installed("jsonlite")
+  fx <- load_fixture("quantile_edges.json")
+  pts <- fx$points
+  expect_identical(nrow(pts), 9L)
+  for (i in seq_len(nrow(pts))) {
+    r <- pts$returns[[i]]
+    info <- paste("point", i)
+    expect_identical(var_historical(r, pts$level[i]), pts$var[i], info = info)
+    expect_equal(es_historical(r, pts$level[i]), pts$es[i], tolerance = 1e-12,
+                 info = info)
+  }
+  fc <- fx$forecast
+  out <- var_forecast(matrix(fc$returns), 1, fc$window, type = "historical",
+                      level = fc$level)
+  expect_identical(out$var, fc$var)
+  expect_identical(out$realised, fc$realised)
+  expect_identical(out$exception, fc$exception)
+  expect_identical(out$index, fc$index)
 })

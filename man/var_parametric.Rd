@@ -53,10 +53,14 @@ A portfolio variance that is negative by more than
 \code{1e-12 * max(abs(sigma))} is an error; a smaller negative value (rounding)
 is set to zero.
 
-The historical functions use the empirical distribution of \code{returns}:
-VaR is minus the type-1 quantile (no interpolation, see \code{\link[stats:quantile]{stats::quantile()}})
-at probability \code{round(1 - level, 12)}; ES is minus the mean of the returns at
-or below that quantile.
+The historical functions use the empirical distribution of \code{returns}.
+With \code{p = round(1 - level, 12)} and \verb{x_(1) <= ... <= x_(n)} the sorted
+returns, VaR is \code{-x_(k)} with \code{k = max(1, ceiling(n * p - 1e-9))}: the
+type-1 quantile (no interpolation) in exact decimal arithmetic. It is
+computed explicitly because \code{stats::quantile(type = 1)} can return
+\code{x_(k + 1)} when the floating-point product \code{n * p} lies just above an
+integer (for example \code{n = 100}, \code{level = 0.93}). ES is minus the mean of the
+returns at or below \code{x_(k)}.
 }
 \examples{
 sigma <- matrix(c(4e-4, 1e-4, 1e-4, 9e-4), 2)
