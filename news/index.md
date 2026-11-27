@@ -1,0 +1,32 @@
+# Changelog
+
+## riskbench 0.2.0
+
+- Case study on daily data from the Kenneth R. French Data Library (US
+  30 industries, Europe 25 size/value portfolios, 2007-2025): article
+  “Case study: three crises and the CESR rule”, data in inst/extdata,
+  reference results in tests/testthat/fixtures/case_study.json.
+- pkgdown website and continuous integration (R-CMD-check on macOS,
+  Windows and Ubuntu).
+
+## riskbench 0.1.0
+
+First release.
+
+- M1: cov_model() with five methods
+- M2: var_parametric(), es_parametric(), var_historical(),
+  es_historical(), var_forecast()
+- M3: backtest_var() (Kupiec exact and asymptotic, Christoffersen with
+  Monte Carlo p-values, CESR 4/250, Basel zones) and basel_zone()
+- M4: ucits_gmv() (exact issuer-level minimum-variance portfolio under
+  the UCITS 5/10/40 rule, branch and bound) and ucits_compliance()
+- M5: validation_report() (forecasts, backtests, CESR/Basel and
+  quantile-loss ranking for a set of models)
+- Vignette “A VaR challenger in practice”
+- M7 audit: var_historical() uses an explicit type-1 order statistic
+  (independent of the R version at near-integer n \* p); Monte Carlo
+  backtests run in blocks (identical results, bounded memory);
+  validation_report() rejects unnamed or duplicated model elements; the
+  documentation of defaults and evidence is corrected.
+- Published at <https://github.com/albertobergamo/riskbench>; the GPL-3
+  licence text is in LICENSE.md.
