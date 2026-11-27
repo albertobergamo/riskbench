@@ -253,7 +253,7 @@ ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
   geom_text(data = f4_labels[f4_labels$single, ], aes(label = label), size = 2.3, vjust = -0.9,
             show.legend = FALSE) +
   geom_text(data = f4_labels[!f4_labels$single, ], aes(label = label), colour = "grey20", size = 2.3,
-            vjust = -0.9, show.legend = FALSE) +
+            vjust = 1.9, show.legend = FALSE) +
   scale_colour_manual(values = okabe_ito) +
   scale_x_continuous(labels = function(x) paste0(100 * x, "%")) +
   facet_wrap(~fund, scales = "free") +
@@ -313,9 +313,9 @@ ggplot(f6, aes(factor(year), asset, fill = weight)) +
 Backtest of the UCITS variant (same settings as section 2).
 
 ```{r}
-knitr::kable(results_table("us30", "gmv"), caption = paste(fund_labels[["us30"]], "- UCITS variant"),
+knitr::kable(results_table("us30", "gmv"), caption = paste0(fund_labels[["us30"]], ", UCITS variant"),
              align = "lrrrrr")
-knitr::kable(results_table("eu25", "gmv"), caption = paste(fund_labels[["eu25"]], "- UCITS variant"),
+knitr::kable(results_table("eu25", "gmv"), caption = paste0(fund_labels[["eu25"]], ", UCITS variant"),
              align = "lrrrrr")
 ```
 
