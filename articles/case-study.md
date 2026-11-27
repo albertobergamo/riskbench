@@ -180,7 +180,7 @@ Backtest of the UCITS variant (same settings as section 2).
 | rmt_clip | 121 | 47.8 | 3.9e-19 | 58.6% | 4.706 |
 | historical | 74 | 47.8 | 0.0005 | 38.8% | 4.279 |
 
-US: 30 industries - UCITS variant {.table}
+US: 30 industries, UCITS variant {.table}
 
 | Model | Exceptions | Expected | Kupiec exact p | Days above CESR limit | Quantile loss (x 1e4) |
 |:---|---:|---:|---:|---:|---:|
@@ -191,7 +191,7 @@ US: 30 industries - UCITS variant {.table}
 | rmt_clip | 118 | 49.6 | 1.4e-16 | 53.7% | 4.408 |
 | historical | 66 | 49.6 | 0.0265 | 33.3% | 4.073 |
 
-Europe: 25 size/value portfolios - UCITS variant {.table}
+Europe: 25 size/value portfolios, UCITS variant {.table}
 
 ## 8. What the case study does not show
 
