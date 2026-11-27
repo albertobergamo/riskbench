@@ -1,7 +1,8 @@
 # riskbench 0.1.0 — audit (M7)
 
 26 November 2026. Author: Alberto Bergamo. Reviewer: Claude, independent of the agent that wrote the code (Claude Code).
-State: commit c0d0c24 (M7), the O1 tests (commit 88031df) and the publication changes (URL, LICENSE.md, README). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
+State: commit c0d0c24 (M7), the O1 tests (commit 88031df), the publication changes (8350ca7) and the v0.2 showcase
+(section 7). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
 
 ## 1. Summary
 - `R CMD check --as-cran` (devtools, without the PDF manual): 0 errors, 0 warnings, 0 notes. The vignette is rebuilt inside
@@ -100,7 +101,31 @@ U10 and U11):
 - O6 Publication: public repository https://github.com/albertobergamo/riskbench from 26 November 2026; README installs
   with `remotes::install_github()`. Closed.
 
-## 7. Reproduction
+## 7. Showcase v0.2: case study, website, README (S1-S4)
+- Order of work, in the public git history: design 262adc2 (before any download), data and one clarification f93cd33
+  (forecast start on the first trading day of 2007, decided after inspecting only the dates), Python reference results
+  bb593d8, R results and article bb87e1d.
+- Data: data-raw/PROVENANCE.md (URLs, zip and csv sha256, release 202609, no asset dropped). Every stored value equals
+  the published percent divided by 100 exactly (checked cell by cell). Returns in US dollars for Europe (French's
+  description of the developed-market portfolios).
+- R against Python: tools/case_study_run.R compares 6378 quantities with tests/testthat/fixtures/case_study.json; all
+  equal within the DESIGN tolerances; a perturbed fixture is rejected (test of the test). Excluded: the 38 branch-and-
+  bound node counts (solver search paths differ; the weights agree within 1e-8; not published). The Monte Carlo
+  p-values in the article come from the package (validated at M3, M5, M7) and are not recomputed by the reference.
+- No R code changed in S1-S4: tests, coverage and the mutant table of sections 1-3 are unchanged; check 0/0/0.
+
+| # | Where | Claim | Evidence | Status |
+|---|---|---|---|---|
+| C17 | README | In all four runs every model has more 99% exceptions than expected and EWMA ranks first by quantile loss | fixture: 24 of 24 summaries above expected; qloss ranking first = ewma in 4 of 4 runs; article guards H1, H2 | holds |
+| C18 | README | EWMA spends the most days above the CESR limit: 70-74% of days, against 33-43% for historical simulation | fixture rolling shares: ewma 0.700, 0.731, 0.738, 0.740; historical 0.333, 0.370, 0.388, 0.425; guards H3, H4 | holds |
+| C19 | README, article | The design was committed before the data were downloaded | commits 262adc2 (design) and f93cd33 (data), pushed in that order on 26 November 2026 | holds |
+| C20 | article | H1-H6 (exceptions above expected and Kupiec p < 0.05 everywhere; ewma best qloss; ewma largest and historical smallest CESR share; UCITS variant lower volatility; ewma fewer GFC exceptions than sample) | `stopifnot()` in hidden chunks, run on every build of the site | holds |
+| C21 | article | "One reading of F4": EWMA (lambda 0.94) has a half-life of about 11 trading days | ln 0.5 / ln 0.94 = 11.2; the mechanism is labelled as an interpretation "not tested here" | holds as labelled |
+
+Open (cosmetic): in the Europe panels of F4 the "lw_identity" label slightly overlaps the combined label. The site
+also publishes AGENTS.md and DESIGN.md as pages (not linked in the navbar); both are public in the repository anyway.
+
+## 8. Reproduction
 - Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`, `python tools/fixtures/gen_m7_quantile.py <out>`
   (Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the Tesi_Trading references.
   Each fixture records the sha256 of its generator.

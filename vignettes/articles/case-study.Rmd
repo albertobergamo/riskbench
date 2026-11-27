@@ -36,9 +36,8 @@ results_table <- function(k, v) {
 ## 1. Data, funds and the order of commits
 
 The data are daily value-weighted returns from the
-[Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
-(<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>), used as published, with returns
-divided by 100 and international returns in US dollars:
+[Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html),
+used as published, with returns divided by 100 and international returns in US dollars:
 
 * `r fund_labels[["us30"]]`: the "30 Industry Portfolios [Daily]", `r V$us30$n_assets` assets,
   `r V$us30$rows` rows from 2006 to 2025
@@ -238,9 +237,23 @@ f4 <- do.call(rbind, lapply(seq_len(nrow(runs)), function(i) {
              share = share(k, v)[s$model], qloss = s$qloss)
 }))
 f4$model <- factor(f4$model, levels = models)
+# One label per group of models whose shares are equal within 1e-9 in a run, at the group's mean position.
+f4_labels <- do.call(rbind, lapply(split(f4, list(f4$fund, f4$variant), drop = TRUE), function(d) {
+  d <- d[order(d$share, as.integer(d$model)), ]
+  grp <- cumsum(c(TRUE, diff(d$share) > 1e-9))
+  do.call(rbind, lapply(split(d, grp), function(g) {
+    g <- g[order(as.integer(g$model)), ]
+    data.frame(fund = g$fund[1], variant = g$variant[1], share = mean(g$share), qloss = mean(g$qloss),
+               label = paste(as.character(g$model), collapse = " / "), single = nrow(g) == 1,
+               model = g$model[1])
+  }))
+}))
 ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
   geom_point(size = 2.2) +
-  geom_text(aes(label = model), size = 2.3, vjust = -0.9, show.legend = FALSE) +
+  geom_text(data = f4_labels[f4_labels$single, ], aes(label = label), size = 2.3, vjust = -0.9,
+            show.legend = FALSE) +
+  geom_text(data = f4_labels[!f4_labels$single, ], aes(label = label), colour = "grey20", size = 2.3,
+            vjust = -0.9, show.legend = FALSE) +
   scale_colour_manual(values = okabe_ito) +
   scale_x_continuous(labels = function(x) paste0(100 * x, "%")) +
   facet_wrap(~fund, scales = "free") +
@@ -248,6 +261,8 @@ ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
        shape = NULL) +
   theme_minimal(base_size = 10) + theme(legend.position = "bottom", legend.box = "vertical")
 ```
+
+One reading of F4, not tested here: with lambda = 0.94 the EWMA estimator has a half-life of about 11 trading days, so its VaR rises quickly when volatility jumps, which limits clustered exceptions in a crisis, and falls quickly in calm periods, which spreads its exceptions over more 250-day windows. Historical simulation moves slowly in both directions.
 
 ## 7. The UCITS variant (F5, F6)
 

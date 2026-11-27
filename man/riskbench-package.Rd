@@ -11,6 +11,7 @@ Benchmarks portfolio risk models against each other and validates them with stan
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://albertobergamo.github.io/riskbench/}
   \item \url{https://github.com/albertobergamo/riskbench}
   \item Report bugs at \url{https://github.com/albertobergamo/riskbench/issues}
 }

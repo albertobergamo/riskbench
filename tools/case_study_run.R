@@ -215,23 +215,25 @@ saveRDS(out, "vignettes/articles/case-study-results.rds", compress = "xz")
 okabe_ito <- c(sample = "#E69F00", ewma = "#56B4E9", lw_identity = "#009E73", lw_cc = "#0072B2",
                rmt_clip = "#D55E00", historical = "#CC79A7")
 s <- out$rolling$us30$ew
-f1 <- do.call(rbind, lapply(MODELS, function(m) data.frame(date = as.Date(s[[m]]$date), roll = s[[m]]$roll,
-                                                           model = m)))
-f1$model <- factor(f1$model, levels = MODELS)
-f1$fund <- out$fund_labels[["us30"]]
+readme_models <- c("ewma", "sample", "historical")
+f1 <- do.call(rbind, lapply(readme_models, function(m) data.frame(date = as.Date(s[[m]]$date), roll = s[[m]]$roll,
+                                                                  model = m)))
+f1$model <- factor(f1$model, levels = readme_models)
 bands <- data.frame(ymin = c(-Inf, 4.5, 9.5), ymax = c(4.5, 9.5, Inf),
                     fill = c("#2E7D32", "#F9A825", "#C62828"))
 p <- ggplot2::ggplot(f1, ggplot2::aes(date, roll, colour = model)) +
   ggplot2::geom_rect(data = bands, ggplot2::aes(xmin = min(f1$date), xmax = max(f1$date), ymin = ymin, ymax = ymax),
                      fill = bands$fill, alpha = 0.12, inherit.aes = FALSE) +
   ggplot2::geom_hline(yintercept = 4.5, linetype = "dashed") +
-  ggplot2::geom_step(linewidth = 0.4) +
-  ggplot2::scale_colour_manual(values = okabe_ito) +
-  ggplot2::facet_wrap(~fund) +
+  ggplot2::geom_step(linewidth = 0.5) +
+  ggplot2::scale_colour_manual(values = okabe_ito[readme_models]) +
   ggplot2::labs(x = NULL, y = "Exceptions in the last 250 forecasts", colour = "Model",
-                title = "99% VaR exceptions over a rolling 250-day window (equal weights)",
+                title = "When does a VaR model breach the UCITS CESR limit?",
+                subtitle = paste0("US 30-industry fund, daily 99% VaR, exceptions in the last 250 forecasts, 2008-2025.\n",
+                                 "lw_identity, lw_cc and rmt_clip lie on or near the sample line."),
                 caption = "Bands: Basel green 0-4, amber 5-9, red 10+. Dashed line: CESR limit (more than 4).") +
-  ggplot2::theme_minimal(base_size = 11) + ggplot2::theme(legend.position = "bottom")
+  ggplot2::theme_minimal(base_size = 11) +
+  ggplot2::theme(legend.position = "bottom", plot.subtitle = ggplot2::element_text(size = 9))
 ggplot2::ggsave("man/figures/README-traffic-light.png", p, width = 1600 / 200, height = 900 / 200, dpi = 200,
                 units = "in", bg = "white")
 

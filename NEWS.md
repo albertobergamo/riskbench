@@ -1,3 +1,8 @@
+# riskbench 0.2.0
+
+* Case study on daily data from the Kenneth R. French Data Library (US 30 industries, Europe 25 size/value portfolios, 2007-2025): article "Case study: three crises and the CESR rule", data in inst/extdata, reference results in tests/testthat/fixtures/case_study.json.
+* pkgdown website and continuous integration (R-CMD-check on macOS, Windows and Ubuntu).
+
 # riskbench 0.1.0
 
 First release.

@@ -1,5 +1,15 @@
 # riskbench
 
+[![R-CMD-check](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml)
+![version](https://img.shields.io/badge/version-0.2.0-blue)
+[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](LICENSE.md)
+
+![Rolling count of 99% VaR exceptions over the last 250 forecasts for the US 30-industry fund, 2008-2025: EWMA, sample covariance and historical simulation against the Basel bands and the CESR limit](man/figures/README-traffic-light.png)
+
+**Case study.** Daily data 2007-2025 from the Kenneth R. French Data Library: a US 30-industry fund and a European equity fund, each held with equal weights and as a UCITS 5/10/40 minimum-variance portfolio, backtested with six VaR models. In all four runs every model has more 99% exceptions than expected and EWMA ranks first by quantile loss, yet EWMA spends the most days above the UCITS CESR limit (70-74% of days, against 33-43% for historical simulation). Calibration and ranking answer different questions. The design was committed before the data were downloaded. [Read the case study](https://albertobergamo.github.io/riskbench/articles/case-study.html) · [Website](https://albertobergamo.github.io/riskbench/)
+
+Test coverage 100% and 83 of 83 mutants killed (audit of 26 November 2026, [AUDIT.md](AUDIT.md)).
+
 riskbench benchmarks portfolio risk models against each other and validates them with standard backtests, in the way
 a risk-management or model-validation function uses a challenger model. It estimates covariance matrices with several
 methods, turns them into Value-at-Risk and expected-shortfall forecasts without look-ahead, backtests those forecasts

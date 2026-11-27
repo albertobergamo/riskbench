@@ -1,0 +1,43 @@
+url: https://albertobergamo.github.io/riskbench/
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+
+navbar:
+  structure:
+    left: [getstarted, casestudy, reference, news]
+    right: [audit, github]
+  components:
+    getstarted:
+      text: Get started
+      href: articles/var-challenger.html
+    casestudy:
+      text: Case study
+      href: articles/case-study.html
+    audit:
+      text: Audit
+      href: https://github.com/albertobergamo/riskbench/blob/main/AUDIT.md
+
+reference:
+  - title: Covariance models
+    contents:
+      - cov_model
+  - title: VaR, ES and forecasts
+    contents:
+      - var_parametric
+      - es_parametric
+      - var_historical
+      - es_historical
+      - var_forecast
+  - title: Backtests
+    contents:
+      - backtest_var
+      - basel_zone
+  - title: UCITS portfolio
+    contents:
+      - ucits_gmv
+      - ucits_compliance
+  - title: Validation report
+    contents:
+      - validation_report
