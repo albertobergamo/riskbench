@@ -93,7 +93,8 @@ U10 and U11):
 
 ## 6. Open items
 - O1 Tests for the three uncovered lines (section 3): closed.
-- O2 ucitsfolio (separate package) also calls `stats::quantile(type = 1)` and is exposed to F1; to be fixed there.
+- O2 ucitsfolio (separate package) also calls `stats::quantile(type = 1)` and is exposed to F1: closed in ucitsfolio 0.2.1
+  (commit c217aab: explicit type-1 order statistic, edge cases in tests/testthat/test-metrics.R, R CMD check 0/0/0).
 - O3 The daily regulatory VaR study (Phase 2) comes before any daily claim.
 - O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is
   visible) but raises no flag; an optional flag could be added.

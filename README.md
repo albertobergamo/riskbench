@@ -10,6 +10,9 @@
 
 Test coverage 100% and 83 of 83 mutants killed (audit of 26 November 2026, [AUDIT.md](AUDIT.md)).
 
+Companion package: [ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and backtests UCITS 5/10/40
+portfolios; riskbench validates the risk models behind them.
+
 riskbench benchmarks portfolio risk models against each other and validates them with standard backtests, in the way
 a risk-management or model-validation function uses a challenger model. It estimates covariance matrices with several
 methods, turns them into Value-at-Risk and expected-shortfall forecasts without look-ahead, backtests those forecasts
