@@ -27,6 +27,11 @@ study](https://albertobergamo.github.io/riskbench/articles/case-study.html)
 Test coverage 100% and 83 of 83 mutants killed (audit of 26 November
 2026, [AUDIT.md](https://albertobergamo.github.io/riskbench/AUDIT.md)).
 
+Companion package:
+[ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and
+backtests UCITS 5/10/40 portfolios; riskbench validates the risk models
+behind them.
+
 riskbench benchmarks portfolio risk models against each other and
 validates them with standard backtests, in the way a risk-management or
 model-validation function uses a challenger model. It estimates
