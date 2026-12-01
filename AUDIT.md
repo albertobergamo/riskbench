@@ -105,8 +105,12 @@ U10 and U11):
 - O2 ucitsfolio (separate package) also calls `stats::quantile(type = 1)` and is exposed to F1: closed in ucitsfolio 0.2.1
   (commit c217aab: explicit type-1 order statistic, edge cases in tests/testthat/test-metrics.R, R CMD check 0/0/0).
 - O3 The daily regulatory VaR study (Phase 2) comes before any daily claim.
-- O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is
-  visible) but raises no flag; an optional flag could be added.
+- O4 No new field. CESR/10-788 Box 18 point 5 requires a model review when the percentage of overshootings
+  "appears to be too high", not when the count is zero. Explanatory text 60 lets the competent authority act
+  where the number of overshootings "is not in line with the confidence interval"; the measures it names
+  (stricter criteria, scaling VaR up, disallowing the model) address too many overshootings. The count 0 stays
+  visible. Zero exceptions in 250 days at 99% give LR_uc = 5.03 (asymptotic p = 0.025, exact p = 0.095); the package reports both p-values and applies no cutoff.
+  `cesr$breach` stays `count > 4` (Box 18 point 6).
 - O5 The check ran without the PDF manual; run `R CMD check` with the manual (needs LaTeX) before any CRAN submission.
 - O6 Publication: public repository https://github.com/albertobergamo/riskbench from 26 November 2026; README installs
   with `remotes::install_github()`. Closed.
