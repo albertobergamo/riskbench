@@ -7,6 +7,7 @@
   are solved with equalities; other failed node QPs are retried, queued at the parent's bound or, at a leaf, reported
   with an error. Checked against full enumeration with tools/validate_ucits_gmv.R (oracle tools/oracle_ucits_gmv.R).
 * AUDIT.md O4: no new field. CESR/10-788 Box 18 point 5 requires a model review when overshootings appear too high, not at a count of zero. Explanatory text 60 is the ground for authority measures aimed at too many overshootings. `cesr$breach` stays count > 4 (Box 18 point 6).
+* Case study figure F4: each label has a fixed nudge and alignment, so names no longer sit on each other or get clipped at the panel edge.
 
 # riskbench 0.2.0
 
