@@ -16,8 +16,8 @@ portfolios; riskbench validates the risk models behind them.
 riskbench benchmarks portfolio risk models against each other and validates them with standard backtests, in the way
 a risk-management or model-validation function uses a challenger model. It estimates covariance matrices with several
 methods, turns them into Value-at-Risk and expected-shortfall forecasts without look-ahead, backtests those forecasts
-(Kupiec, Christoffersen, the UCITS CESR/10-788 rule and the Basel traffic-light zones), builds an exact
-minimum-variance portfolio under the UCITS 5/10/40 issuer limits, and ranks models by quantile loss in a single
+(Kupiec, Christoffersen, the UCITS CESR/10-788 rule and the Basel traffic-light zones), builds a
+minimum-variance portfolio under the UCITS 5/10/40 issuer limits (branch-and-bound global optimum; checked against full enumeration on the instances in tools/validate_ucits_gmv.R), and ranks models by quantile loss in a single
 validation report.
 
 Functions by milestone:
@@ -28,8 +28,8 @@ Functions by milestone:
   `var_forecast()`.
 - M3 backtests: `backtest_var()` (Kupiec exact and asymptotic, Christoffersen with Monte Carlo p-values, CESR 4/250,
   Basel zones) and `basel_zone()`.
-- M4 portfolio construction: `ucits_gmv()` (exact issuer-level minimum-variance portfolio under the UCITS 5/10/40
-  rule) and `ucits_compliance()`.
+- M4 portfolio construction: `ucits_gmv()` (issuer-level minimum-variance portfolio under the UCITS 5/10/40
+  rule; branch-and-bound global optimum; checked against full enumeration on the instances in tools/validate_ucits_gmv.R) and `ucits_compliance()`.
 - M5 validation: `validation_report()` (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set of
   models).
 

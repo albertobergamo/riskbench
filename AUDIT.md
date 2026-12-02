@@ -61,7 +61,7 @@ U10 and U11):
 | C4 | DESCRIPTION, README | Kupiec and Christoffersen tests, exact and Monte Carlo p-values | test-backtest B1 (1e-9), B2 (within 4 SE of 200,000-draw references), B3, B9 (block Monte Carlo identical to M3) | holds |
 | C5 | DESCRIPTION, README, vignette | CESR/10-788: more than 4 exceptions in 250 days at 99% | B1, B6. Source: CESR guidelines, Box 17 point 6 (text on the ESMA site): senior management and, where applicable, the competent authority are informed at least quarterly when overshootings exceed 4 at 99% over the most recent 250 business days | holds; see O4 |
 | C6 | DESCRIPTION, README, vignette | Basel traffic-light zones and plus factors | B6. Source: BCBS (1996); the same addends appear in CRR Art. 366, Table 1 | holds |
-| C7 | DESCRIPTION, README | Exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits | test-ucits U1 (weights 1e-8, objectives 1e-10), U4 (in-R brute force on 4 instances, 2 binding); reference checked against brute force and SCIP (DESIGN M4); post-condition U9(iii) | holds (exact up to the stated solver tolerances) |
+| C7 | DESCRIPTION, README | Exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits | test-ucits U1 (weights 1e-8, objectives 1e-10), U4 (in-R brute force on 4 instances, 2 binding); reference checked against brute force and SCIP (DESIGN M4); post-condition U9(iii) | held after fix, verified against enumeration on 1,628 instances (tools/validate_ucits_gmv.R: tight single-asset N = 16, 19, 24 x 300 seeds against the closed-form vertex optimum; tight multi-asset N = 16 x 100, near-tight N = 18 with slack 1e-12 to 1e-6 x 200, slack N = 20 x 20, 8 enumerable fixture cases against tools/oracle_ucits_gmv.R; 100 sigma perturbations of 1e-12 without a support change); see O7 |
 | C8 | DESCRIPTION, README, vignette | Validation report ranking models by quantile loss | test-report V1-V7; report.json; quantile loss checked against the max-form pinball loss (Gneiting 2011) | holds |
 | C9 | README | How the numbers are checked (fixtures, oracles, mutation testing, clean check) | sections 1-2 of this file | holds |
 | C10 | README, vignette, DESIGN §2 | Defaults follow market convention (EWMA lambda 0.94, one-day 99% VaR) | `var_forecast()` defaults `method = "ewma"`, `lambda = 0.94`, `level = 0.99`, horizon 1 | holds |
@@ -101,6 +101,19 @@ U10 and U11):
 - O5 The check ran without the PDF manual; run `R CMD check` with the manual (needs LaTeX) before any CRAN submission.
 - O6 Publication: public repository https://github.com/albertobergamo/riskbench from 26 November 2026; README installs
   with `remotes::install_github()`. Closed.
+- O7 `ucits_gmv()` missed the optimum on exactly tight 5/10/40 budgets. Found by the enumeration oracle
+  tools/oracle_ucits_gmv.R: on fixture `tight_16issuers_0` the package (and the fixture) gave {I2, I4, I5, I11} at
+  3.04754103230776e-05, the optimum is {I2, I3, I5, I11} at 2.98745103237365e-05. Cause: at nodes whose largest
+  attainable total weight is exactly 1, `quadprog::solve.QP()` rejected the relaxation ("constraints are
+  inconsistent", SLACK = 1e-11) and the `tryCatch` returned NULL, which the branching loop treated as infeasible, so the
+  optimal child was dropped (30 of 200 random tight 16-issuer instances were wrong). Fix (R/ucits.R only): exact
+  feasibility test from the largest attainable total; nodes whose exposures that total determines are solved with
+  equalities and no slack; other failures are retried once with the constraints widened to 1e-10; a non-leaf node that
+  still fails is queued at its parent's bound, a leaf raises an error. Tests U1 (fixture corrected from the oracle),
+  U12-U14. Validation (tools/validate_ucits_gmv.R), 0 failures (support mismatch or relative gap > 1e-8): tight
+  single-asset N = 16, 19, 24 (300 seeds each, closed form, largest gap 9.1e-10); tight multi-asset N = 16 (100);
+  near-tight N = 18 with slack 1e-12, 1e-10, 1e-8, 1e-6 (50 each); slack N = 20 (20); 100 relative 1e-12
+  perturbations of sigma on `tight_16issuers_0` (support never flips); the 8 enumerable fixture cases. Closed.
 
 ## 7. Showcase v0.2: case study, website, README (S1-S4)
 - Order of work, in the public git history: design 262adc2 (before any download), data and one clarification f93cd33

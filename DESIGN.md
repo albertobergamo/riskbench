@@ -10,7 +10,7 @@ risk-management or model-validation function uses a challenger model. Typical us
 - UCITS: compare the fund's VaR model with alternatives; count overshootings against the CESR/10-788 rule (more than 4 in
   the most recent 250 business days at 99% triggers review and reporting).
 - Banks and other regimes: the same backtests (Kupiec, Christoffersen), Basel-style traffic-light zones.
-- Portfolio construction: an exact minimum-variance portfolio under the UCITS 5/10/40 rule, to compare with heuristics.
+- Portfolio construction: a minimum-variance portfolio under the UCITS 5/10/40 rule (branch-and-bound global optimum; checked against full enumeration on the instances in tools/validate_ucits_gmv.R), to compare with heuristics.
 
 ## 2. Scope of v0.1 and stated limits
 - Linear, long-only portfolios of assets with return histories (equities, ETFs, multi-asset). No derivatives, no
@@ -29,7 +29,7 @@ risk-management or model-validation function uses a challenger model. Typical us
 | M1 | `cov_model(returns, method, lambda = 0.94, ridge = 0)` | `returns`: numeric T x N matrix, no NA/Inf, T >= 2, N >= 2 (N >= 1 for `"sample"` and `"ewma"`). Methods below. `ridge * I` is added to every method's output. Output: symmetric N x N matrix, dimnames from `colnames(returns)`, attribute `"method"`; LW methods also carry `"shrinkage"` (the intensity delta); `"ewma"` carries `"lambda"`. |
 | M2 | `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`, `var_forecast()` | see "M2 VaR, ES and rolling forecasts" below |
 | M3 | `backtest_var()`, `basel_zone()` | Kupiec LR_uc with exact binomial p-value, Christoffersen LR_ind and LR_cc with asymptotic and Monte Carlo p-values, CESR 4/250 flag, Basel zones verified against the BCBS text; specified at M3 |
-| M4 | `ucits_gmv()`, `ucits_compliance()` | see "M4 exact UCITS 5/10/40 minimum-variance portfolio" below |
+| M4 | `ucits_gmv()`, `ucits_compliance()` | see "M4 UCITS 5/10/40 minimum-variance portfolio" below |
 | M5 | `validation_report()` | see "M5 validation report" below |
 
 ### M1 covariance methods (x_t = row t of `returns`, t = 1..T, row T the most recent)
@@ -95,7 +95,7 @@ risk-management or model-validation function uses a challenger model. Typical us
   green 0-4 (plus factor 0), yellow 5 (0.40), 6 (0.50), 7 (0.65), 8 (0.75), 9 (0.85), red 10 or more (1.00).
   Returns list(zone, plus_factor).
 
-### M4 exact UCITS 5/10/40 minimum-variance portfolio (issuer level)
+### M4 UCITS 5/10/40 minimum-variance portfolio (issuer level; branch-and-bound global optimum; checked against full enumeration on the instances in tools/validate_ucits_gmv.R)
 - `ucits_gmv(sigma, issuers = NULL, upper = 1, single = 0.05, max = 0.10, aggregate = 0.40)` solves
   min w' sigma w s.t. sum w = 1, 0 <= w_i <= upper_i, issuer exposures e_g = sum_{i in g} w_i <= max, and the sum of
   the exposures above `single` at most `aggregate`. `sigma`: finite, symmetric within 1e-12 relative, positive definite
@@ -277,7 +277,7 @@ Items, each with its tests; the sections above carry the binding definitions ("r
 - M3 backtests — DONE when deterministic fixture values match (1e-9 relative, absolute near 0), Monte Carlo p-values
   are within 4 standard errors (+ 2/n_sim) of the 200,000-draw references, the seed leaves the caller's random stream
   unchanged, all M3 mutants killed, check clean.
-- M4 exact UCITS GMV — DONE when fixture weights match (1e-8) with objectives (1e-10 relative), an in-R brute force
+- M4 UCITS GMV (branch-and-bound global optimum; checked against full enumeration on the instances in tools/validate_ucits_gmv.R) — DONE when fixture weights match (1e-8) with objectives (1e-10 relative), an in-R brute force
   agrees, infeasibility is reported, all M4 mutants killed, check clean.
 - M5 validation report — DONE when deterministic fixture values match (mean_var, qloss and the forecasts 1e-10
   relative; LR and p values 1e-9 relative, absolute below 1; counts, flags, zones, names and model settings exactly),
