@@ -1,5 +1,6 @@
 """gen_m4_ucits.py -- expected values for riskbench M4 (exact UCITS 5/10/40 minimum-variance portfolio).
-Reference: tools/fixtures/ucits_ref.py (issuer-level branch-and-bound), validated before generation against
+Reference: tools/fixtures/ucits_ref.py (issuer-level branch-and-bound). Validation recorded at original generation
+(instances and scripts not in the repo; see AUDIT C7): against
 (a) the asset-level branch-and-bound of the Tesi_Trading study (one asset per issuer), (b) brute force over every
 admissible set of large issuers (16-18 issuers, with and without per-asset caps), (c) SCIP on the same support.
 Synthetic covariances only. Run: python gen_m4_ucits.py <out.json>
