@@ -38,9 +38,10 @@ model-validation function uses a challenger model. It estimates
 covariance matrices with several methods, turns them into Value-at-Risk
 and expected-shortfall forecasts without look-ahead, backtests those
 forecasts (Kupiec, Christoffersen, the UCITS CESR/10-788 rule and the
-Basel traffic-light zones), builds an exact minimum-variance portfolio
-under the UCITS 5/10/40 issuer limits, and ranks models by quantile loss
-in a single validation report.
+Basel traffic-light zones), builds a minimum-variance portfolio under
+the UCITS 5/10/40 issuer limits (branch-and-bound global optimum;
+optimality checked against full enumeration, see AUDIT O7), and ranks
+models by quantile loss in a single validation report.
 
 Functions by milestone:
 
@@ -61,8 +62,8 @@ Functions by milestone:
   [`basel_zone()`](https://albertobergamo.github.io/riskbench/reference/backtest_var.md).
 - M4 portfolio construction:
   [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
-  (exact issuer-level minimum-variance portfolio under the UCITS 5/10/40
-  rule) and
+  (issuer-level minimum-variance portfolio under the UCITS 5/10/40 rule)
+  and
   [`ucits_compliance()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md).
 - M5 validation:
   [`validation_report()`](https://albertobergamo.github.io/riskbench/reference/validation_report.md)

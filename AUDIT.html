@@ -69,9 +69,9 @@
 <td>commit f793f8a</td>
 </tr><tr><td>M4 <code><a href="reference/ucits_gmv.html">ucits_gmv()</a></code>, <code><a href="reference/ucits_gmv.html">ucits_compliance()</a></code>
 </td>
-<td>11</td>
-<td>11</td>
-<td>M4 code review (3 of them through the spec’s own error paths)</td>
+<td>28</td>
+<td>28</td>
+<td>tools/mutate_m4.R on R/ucits.R at 898b826 (13 on the code before the O7 fix, 15 on the fix), plus 4 equivalent, see below</td>
 </tr><tr><td>M5 <code><a href="reference/validation_report.html">validation_report()</a></code>
 </td>
 <td>19</td>
@@ -90,10 +90,11 @@
 <td>2</td>
 <td>this commit (plus 1 equivalent, see below)</td>
 </tr><tr><td><strong>Total</strong></td>
-<td><strong>83</strong></td>
-<td><strong>83</strong></td>
+<td><strong>100</strong></td>
+<td><strong>100</strong></td>
 <td></td>
 </tr></tbody></table><p>Two mutants were declared equivalent in advance and are not counted: in M5, a non-strict exception indicator in the quantile loss changes nothing, because u_t = realised_t + var_t = 0 at a tie (the Python pretest confirmed it); in O1, deleting the infeasible-root check in <code><a href="reference/ucits_gmv.html">ucits_gmv()</a></code> (R/ucits.R:66) changes nothing, because with no incumbent the same error is raised after the loop (the run confirmed it: it survived).</p>
+<p>The original M4 mutant set (11 mutants, M4 code review) was not recorded; the set in tools/mutate_m4.R (3 December 2026) replaces it. Declared equivalent in advance: E1, the pre-check at R/ucits.R:251 (the largest attainable total at line 263 is never above it, so line 263 rejects every node line 251 rejects); E2, the free issuer a queued node branches on (line 109; both children together cover the node’s subtree). Declared equivalent after the run: O2 (line 104) and O4 (line 133). The queue pops its minimum (line 92 <code>k &lt;- which.min(q_f)</code>), and an accepted node’s <code>f</code> is the objective of its own relaxation point (lines 267, 293), which line 112 has just found feasible. So at the first acceptance every queued bound is &gt;= best_f, line 104 skips every later node for both the original and O2 (best_f &gt; 0), and no child is created after it (line 115 <code><a href="https://rdrr.io/r/base/Control.html" class="external-link">next</a></code>), so line 133 only ever compares with best_f = Inf, where O4 is identical.</p>
 </div>
 <div class="section level2">
 <h2 id="id_3-coverage-covr-test-suite">3. Coverage (covr, test suite)<a class="anchor" aria-label="anchor" href="#id_3-coverage-covr-test-suite"></a></h2>
@@ -154,9 +155,9 @@
 <td>holds</td>
 </tr><tr><td>C7</td>
 <td>DESCRIPTION, README</td>
-<td>Exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits</td>
-<td>test-ucits U1 (weights 1e-8, objectives 1e-10), U4 (in-R brute force on 4 instances, 2 binding); reference checked against brute force and SCIP (DESIGN M4); post-condition U9(iii)</td>
-<td>holds (exact up to the stated solver tolerances)</td>
+<td>Minimum-variance portfolio under the UCITS 5/10/40 issuer limits (README: branch-and-bound global optimum; optimality checked against full enumeration)</td>
+<td>test-ucits U1 (weights 1e-8, objectives 1e-10): the 14 fixture cases (13 feasible, 1 infeasible), expected values from tools/fixtures/ucits_ref.py, which shared the O7 defect until f24c679, so not an independent check; U4 (in-R brute force, one quadprog QP per large-issuer set, a set whose QP errors is skipped): 4 synthetic instances with 8-10 issuers and thresholds 0.15/0.25/0.50, 2 binding, none of them a fixture case or exactly tight; reference against brute force and SCIP (DESIGN M4, “16-18 issuers, with per-asset caps”): the instances, scripts and outputs are not in the repo, so which cases they covered is not determinable from the repo; post-condition U9(iii), U15</td>
+<td>held after fix, verified against enumeration on 1,628 instances (tools/validate_ucits_gmv.R: tight single-asset N = 16, 19, 24 x 300 seeds against the closed-form vertex optimum; tight multi-asset N = 16 x 100, near-tight N = 18 with slack 1e-12 to 1e-6 x 200, slack N = 20 x 20, 8 enumerable fixture cases against tools/oracle_ucits_gmv.R; 100 sigma perturbations of 1e-12 without a support change); see O7</td>
 </tr><tr><td>C8</td>
 <td>DESCRIPTION, README, vignette</td>
 <td>Validation report ranking models by quantile loss</td>
@@ -226,6 +227,7 @@
 <li>O4 The CESR text also asks for a model review when there are no overshootings. riskbench reports the count (0 is visible) but raises no flag; an optional flag could be added.</li>
 <li>O5 The check ran without the PDF manual; run <code>R CMD check</code> with the manual (needs LaTeX) before any CRAN submission.</li>
 <li>O6 Publication: public repository <a href="https://github.com/albertobergamo/riskbench" class="external-link uri">https://github.com/albertobergamo/riskbench</a> from 26 November 2026; README installs with <code>remotes::install_github()</code>. Closed.</li>
+<li>O7 <code><a href="reference/ucits_gmv.html">ucits_gmv()</a></code> missed the optimum on exactly tight 5/10/40 budgets. Found by the enumeration oracle tools/oracle_ucits_gmv.R: on fixture <code>tight_16issuers_0</code> the package (and the fixture) gave {I2, I4, I5, I11} at 3.04754103230776e-05, the optimum is {I2, I3, I5, I11} at 2.98745103237365e-05. Cause: at nodes whose largest attainable total weight is exactly 1, <code><a href="https://rdrr.io/pkg/quadprog/man/solve.QP.html" class="external-link">quadprog::solve.QP()</a></code> rejected the relaxation (“constraints are inconsistent”, SLACK = 1e-11) and the <code>tryCatch</code> returned NULL, which the branching loop treated as infeasible, so the optimal child was dropped (30 of 200 random tight 16-issuer instances were wrong). Fix (R/ucits.R only): exact feasibility test from the largest attainable total; nodes whose exposures that total determines are solved with equalities and no slack; other failures are retried once with the constraints widened to 1e-10; a non-leaf node that still fails is queued at its parent’s bound, a leaf raises an error. Tests U1 (fixture corrected from the oracle), U12-U14. Validation (tools/validate_ucits_gmv.R), 0 failures (support mismatch or relative gap &gt; 1e-8): tight single-asset N = 16, 19, 24 (300 seeds each, closed form, largest gap 9.1e-10); tight multi-asset N = 16 (100); near-tight N = 18 with slack 1e-12, 1e-10, 1e-8, 1e-6 (50 each); slack N = 20 (20); 100 relative 1e-12 perturbations of sigma on <code>tight_16issuers_0</code> (support never flips); the 8 enumerable fixture cases. Closed. Why the old C7 checks missed it: U1 compared the package with fixtures from tools/fixtures/ucits_ref.py, whose <code>_node</code> had the same defect (lines 41-42: a quadprog error returns None; line 85: None is not queued), so package and fixture agreed by sharing the bug; U4’s brute force covered 4 non-tight synthetic instances, not <code>tight_16issuers_0</code>; whether the pre-generation brute-force and SCIP checks (DESIGN M4) included <code>tight_16issuers_0</code> is not determinable from the repo. Now: the reference retries (f24c679), the oracle raises instead of dropping a candidate, U12 and U17 test exactly tight budgets against closed forms, U14 and U17-U20 test every failure path, and tools/mutate_m4.R reproduces the mutant table. Not verified against the oracle (budget slack, no zero-volume nodes; not proven): the 6 fixture cases with more than 1e6 candidate issuer sets, singleton_n32_0 to singleton_n32_3 (sum of C(32, k), k &lt;= 7: 4.5e6 each), nonbinding_n30 (C(30, k), k &lt;= 7: 2.8e6) and custom_thresholds_n30 (C(30, k), k &lt;= 8: 8.7e6). On every node the solver evaluates for them the largest attainable total is &gt;= 1.35 and no node QP fails (measured 3 December 2026).</li>
 </ul></div>
 <div class="section level2">
 <h2 id="id_7-showcase-v02-case-study-website-readme-s1-s4">7. Showcase v0.2: case study, website, README (S1-S4)<a class="anchor" aria-label="anchor" href="#id_7-showcase-v02-case-study-website-readme-s1-s4"></a></h2>
@@ -268,7 +270,7 @@
 </div>
 <div class="section level2">
 <h2 id="id_8-reproduction">8. Reproduction<a class="anchor" aria-label="anchor" href="#id_8-reproduction"></a></h2>
-<ul><li>Fixtures: <code>python tools/fixtures/gen_m5_report.py &lt;repo&gt; &lt;out&gt;</code>, <code>python tools/fixtures/gen_m7_quantile.py &lt;out&gt;</code> (Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the Tesi_Trading references. Each fixture records the sha256 of its generator.</li>
+<ul><li>Fixtures: <code>python tools/fixtures/gen_m5_report.py &lt;repo&gt; &lt;out&gt;</code>, <code>python tools/fixtures/gen_m7_quantile.py &lt;out&gt;</code> (Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the Tesi_Trading references. <code>python tools/fixtures/gen_m4_ucits.py &lt;out&gt;</code> (regenerated 3 December 2026 with Python 3.13.2, numpy 2.5.5, quadprog 0.1.14, after the 1e-10 retry was added to tools/fixtures/ucits_ref.py; against the previous file every case keeps its support, weights within 5.1e-16 and objectives within 2.7e-15 relative, except tight_16issuers_0, now the oracle optimum). <code>sha256_generator</code> hashes gen_m4_ucits.py, <code>sha256_reference</code> hashes ucits_ref.py. Each fixture records the sha256 of its generator.</li>
 <li>Check: <code>_R_CHECK_SYSTEM_CLOCK_=0 Rscript -e 'devtools::document(); devtools::test(); devtools::check(document = FALSE, error_on = "warning")'</code>.</li>
 <li>Coverage: <code>Rscript -e 'print(covr::package_coverage(), group = "filename")'</code>.</li>
 </ul></div>

@@ -1,4 +1,4 @@
-# Exact minimum-variance portfolio under the UCITS 5/10/40 rule
+# Minimum-variance portfolio under the UCITS 5/10/40 rule
 
 `ucits_gmv()` solves, at issuer level, `min w' sigma w` subject to
 `sum(w) = 1`, `0 <= w_i <= upper_i`, issuer exposures
@@ -66,8 +66,9 @@ appearance), `large_share`, `objective` (`w' sigma w` on the unscaled
 `sigma`), `nodes` (nodes taken from the queue) and `binding` (`TRUE`
 when the capped minimum-variance portfolio, i.e. without the aggregate
 rule, violates the aggregate rule). It stops with an error when no
-portfolio satisfies the constraints. `ucits_compliance()` returns a list
-with `exposures` (named), `large_share` (sum of exposures above
+portfolio satisfies the constraints, or when a node QP fails twice at a
+leaf of the search tree. `ucits_compliance()` returns a list with
+`exposures` (named), `large_share` (sum of exposures above
 `single + tol`), `max_exposure` and `compliant`.
 
 ## Details
@@ -83,6 +84,16 @@ above `single` is branched on (large, then small). The final weights
 solve the exact quadratic programme on the support found. The constants
 are `TOL = 1e-9`, `SLACK = 1e-11` (node relaxations only), `EPS = 1e-10`
 (curvature of the `s` variables) and `MAX_NODES = 200000`.
+
+A node is infeasible exactly when its largest attainable total weight is
+below 1 (tolerance 1e-12). When that total equals 1 and determines the
+exposures (e.g. 16 issuers: four at 10% and twelve at 5%), only the
+within-issuer allocation is solved, with equalities and no slack. Any
+other failed node QP is retried once with the constraints widened to
+`1e-10`; a node that still fails is queued at its parent's bound, or, if
+it is a leaf, reported with an error. No node is dropped silently. The
+result is the branch-and-bound global optimum; checked against full
+enumeration on the instances in tools/validate_ucits_gmv.R.
 
 ## Examples
 

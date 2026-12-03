@@ -32,12 +32,12 @@ before and after the run.
 | M1 [`cov_model()`](https://albertobergamo.github.io/riskbench/reference/cov_model.md) | 14 | 14 | commit 566861d |
 | M2 VaR, ES, [`var_forecast()`](https://albertobergamo.github.io/riskbench/reference/var_forecast.md) | 13 | 13 | commit 8738acd |
 | M3 [`backtest_var()`](https://albertobergamo.github.io/riskbench/reference/backtest_var.md), [`basel_zone()`](https://albertobergamo.github.io/riskbench/reference/backtest_var.md) | 14 | 14 | commit f793f8a |
-| M4 [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md), [`ucits_compliance()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md) | 11 | 11 | M4 code review (3 of them through the spec’s own error paths) |
+| M4 [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md), [`ucits_compliance()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md) | 28 | 28 | tools/mutate_m4.R on R/ucits.R at 898b826 (13 on the code before the O7 fix, 15 on the fix), plus 4 equivalent, see below |
 | M5 [`validation_report()`](https://albertobergamo.github.io/riskbench/reference/validation_report.md) | 19 | 19 | commit 15d8181; 11 numeric mutants pretested in Python (tools/fixtures/pretest_m5.py) |
 | M6 vignette, README | – | – | no new code |
 | M7 audit fixes | 10 | 10 | commit c0d0c24 |
 | O1 coverage tests | 2 | 2 | this commit (plus 1 equivalent, see below) |
-| **Total** | **83** | **83** |  |
+| **Total** | **100** | **100** |  |
 
 Two mutants were declared equivalent in advance and are not counted: in
 M5, a non-strict exception indicator in the quantile loss changes
@@ -46,6 +46,21 @@ pretest confirmed it); in O1, deleting the infeasible-root check in
 [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
 (R/ucits.R:66) changes nothing, because with no incumbent the same error
 is raised after the loop (the run confirmed it: it survived).
+
+The original M4 mutant set (11 mutants, M4 code review) was not
+recorded; the set in tools/mutate_m4.R (3 December 2026) replaces it.
+Declared equivalent in advance: E1, the pre-check at R/ucits.R:251 (the
+largest attainable total at line 263 is never above it, so line 263
+rejects every node line 251 rejects); E2, the free issuer a queued node
+branches on (line 109; both children together cover the node’s subtree).
+Declared equivalent after the run: O2 (line 104) and O4 (line 133). The
+queue pops its minimum (line 92 `k <- which.min(q_f)`), and an accepted
+node’s `f` is the objective of its own relaxation point (lines 267,
+293), which line 112 has just found feasible. So at the first acceptance
+every queued bound is \>= best_f, line 104 skips every later node for
+both the original and O2 (best_f \> 0), and no child is created after it
+(line 115 [`next`](https://rdrr.io/r/base/Control.html)), so line 133
+only ever compares with best_f = Inf, where O4 is identical.
 
 ## 3. Coverage (covr, test suite)
 
@@ -78,7 +93,7 @@ tree (“no incumbent”), not at the root. - R/ucits.R:167, non-finite
 | C4 | DESCRIPTION, README | Kupiec and Christoffersen tests, exact and Monte Carlo p-values | test-backtest B1 (1e-9), B2 (within 4 SE of 200,000-draw references), B3, B9 (block Monte Carlo identical to M3) | holds |
 | C5 | DESCRIPTION, README, vignette | CESR/10-788: more than 4 exceptions in 250 days at 99% | B1, B6. Source: CESR guidelines, Box 17 point 6 (text on the ESMA site): senior management and, where applicable, the competent authority are informed at least quarterly when overshootings exceed 4 at 99% over the most recent 250 business days | holds; see O4 |
 | C6 | DESCRIPTION, README, vignette | Basel traffic-light zones and plus factors | B6. Source: BCBS (1996); the same addends appear in CRR Art. 366, Table 1 | holds |
-| C7 | DESCRIPTION, README | Exact minimum-variance portfolio under the UCITS 5/10/40 issuer limits | test-ucits U1 (weights 1e-8, objectives 1e-10), U4 (in-R brute force on 4 instances, 2 binding); reference checked against brute force and SCIP (DESIGN M4); post-condition U9(iii) | holds (exact up to the stated solver tolerances) |
+| C7 | DESCRIPTION, README | Minimum-variance portfolio under the UCITS 5/10/40 issuer limits (README: branch-and-bound global optimum; optimality checked against full enumeration) | test-ucits U1 (weights 1e-8, objectives 1e-10): the 14 fixture cases (13 feasible, 1 infeasible), expected values from tools/fixtures/ucits_ref.py, which shared the O7 defect until f24c679, so not an independent check; U4 (in-R brute force, one quadprog QP per large-issuer set, a set whose QP errors is skipped): 4 synthetic instances with 8-10 issuers and thresholds 0.15/0.25/0.50, 2 binding, none of them a fixture case or exactly tight; reference against brute force and SCIP (DESIGN M4, “16-18 issuers, with per-asset caps”): the instances, scripts and outputs are not in the repo, so which cases they covered is not determinable from the repo; post-condition U9(iii), U15 | held after fix, verified against enumeration on 1,628 instances (tools/validate_ucits_gmv.R: tight single-asset N = 16, 19, 24 x 300 seeds against the closed-form vertex optimum; tight multi-asset N = 16 x 100, near-tight N = 18 with slack 1e-12 to 1e-6 x 200, slack N = 20 x 20, 8 enumerable fixture cases against tools/oracle_ucits_gmv.R; 100 sigma perturbations of 1e-12 without a support change); see O7 |
 | C8 | DESCRIPTION, README, vignette | Validation report ranking models by quantile loss | test-report V1-V7; report.json; quantile loss checked against the max-form pinball loss (Gneiting 2011) | holds |
 | C9 | README | How the numbers are checked (fixtures, oracles, mutation testing, clean check) | sections 1-2 of this file | holds |
 | C10 | README, vignette, DESIGN §2 | Defaults follow market convention (EWMA lambda 0.94, one-day 99% VaR) | [`var_forecast()`](https://albertobergamo.github.io/riskbench/reference/var_forecast.md) defaults `method = "ewma"`, `lambda = 0.94`, `level = 0.99`, horizon 1 | holds |
@@ -138,6 +153,49 @@ tree (“no incumbent”), not at the root. - R/ucits.R:167, non-finite
 - O6 Publication: public repository
   <https://github.com/albertobergamo/riskbench> from 26 November 2026;
   README installs with `remotes::install_github()`. Closed.
+- O7
+  [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
+  missed the optimum on exactly tight 5/10/40 budgets. Found by the
+  enumeration oracle tools/oracle_ucits_gmv.R: on fixture
+  `tight_16issuers_0` the package (and the fixture) gave {I2, I4, I5,
+  I11} at 3.04754103230776e-05, the optimum is {I2, I3, I5, I11} at
+  2.98745103237365e-05. Cause: at nodes whose largest attainable total
+  weight is exactly 1,
+  [`quadprog::solve.QP()`](https://rdrr.io/pkg/quadprog/man/solve.QP.html)
+  rejected the relaxation (“constraints are inconsistent”, SLACK =
+  1e-11) and the `tryCatch` returned NULL, which the branching loop
+  treated as infeasible, so the optimal child was dropped (30 of 200
+  random tight 16-issuer instances were wrong). Fix (R/ucits.R only):
+  exact feasibility test from the largest attainable total; nodes whose
+  exposures that total determines are solved with equalities and no
+  slack; other failures are retried once with the constraints widened to
+  1e-10; a non-leaf node that still fails is queued at its parent’s
+  bound, a leaf raises an error. Tests U1 (fixture corrected from the
+  oracle), U12-U14. Validation (tools/validate_ucits_gmv.R), 0 failures
+  (support mismatch or relative gap \> 1e-8): tight single-asset N = 16,
+  19, 24 (300 seeds each, closed form, largest gap 9.1e-10); tight
+  multi-asset N = 16 (100); near-tight N = 18 with slack 1e-12, 1e-10,
+  1e-8, 1e-6 (50 each); slack N = 20 (20); 100 relative 1e-12
+  perturbations of sigma on `tight_16issuers_0` (support never flips);
+  the 8 enumerable fixture cases. Closed. Why the old C7 checks missed
+  it: U1 compared the package with fixtures from
+  tools/fixtures/ucits_ref.py, whose `_node` had the same defect (lines
+  41-42: a quadprog error returns None; line 85: None is not queued), so
+  package and fixture agreed by sharing the bug; U4’s brute force
+  covered 4 non-tight synthetic instances, not `tight_16issuers_0`;
+  whether the pre-generation brute-force and SCIP checks (DESIGN M4)
+  included `tight_16issuers_0` is not determinable from the repo. Now:
+  the reference retries (f24c679), the oracle raises instead of dropping
+  a candidate, U12 and U17 test exactly tight budgets against closed
+  forms, U14 and U17-U20 test every failure path, and tools/mutate_m4.R
+  reproduces the mutant table. Not verified against the oracle (budget
+  slack, no zero-volume nodes; not proven): the 6 fixture cases with
+  more than 1e6 candidate issuer sets, singleton_n32_0 to
+  singleton_n32_3 (sum of C(32, k), k \<= 7: 4.5e6 each), nonbinding_n30
+  (C(30, k), k \<= 7: 2.8e6) and custom_thresholds_n30 (C(30, k), k \<=
+  8: 8.7e6). On every node the solver evaluates for them the largest
+  attainable total is \>= 1.35 and no node QP fails (measured 3 December
+  2026).
 
 ## 7. Showcase v0.2: case study, website, README (S1-S4)
 
@@ -178,8 +236,14 @@ the repository anyway.
 - Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`,
   `python tools/fixtures/gen_m7_quantile.py <out>` (Python 3.13, numpy
   2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the
-  Tesi_Trading references. Each fixture records the sha256 of its
-  generator.
+  Tesi_Trading references. `python tools/fixtures/gen_m4_ucits.py <out>`
+  (regenerated 3 December 2026 with Python 3.13.2, numpy 2.5.5, quadprog
+  0.1.14, after the 1e-10 retry was added to
+  tools/fixtures/ucits_ref.py; against the previous file every case
+  keeps its support, weights within 5.1e-16 and objectives within
+  2.7e-15 relative, except tight_16issuers_0, now the oracle optimum).
+  `sha256_generator` hashes gen_m4_ucits.py, `sha256_reference` hashes
+  ucits_ref.py. Each fixture records the sha256 of its generator.
 - Check:
   `_R_CHECK_SYSTEM_CLOCK_=0 Rscript -e 'devtools::document(); devtools::test(); devtools::check(document = FALSE, error_on = "warning")'`.
 - Coverage:

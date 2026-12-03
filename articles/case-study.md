@@ -23,7 +23,7 @@ date, sha256) is recorded in `data-raw/PROVENANCE.md`.
 
 Each universe defines a hypothetical fund with constant equal weights;
 the UCITS variant (section 7) holds, from the first trading day of each
-year, the exact UCITS 5/10/40 minimum-variance portfolio of
+year, the minimum-variance portfolio under the UCITS 5/10/40 limits of
 [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
 computed on the Ledoit-Wolf constant-correlation covariance of the
 previous 250 rows. Each of the four runs (two funds, two weightings) is

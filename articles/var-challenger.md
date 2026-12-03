@@ -122,7 +122,7 @@ validation_report(r, w, window = 250, models = models, level = 0.975, n_sim = 99
 
 ## 5. Portfolio construction
 
-The exact minimum-variance portfolio under the UCITS 5/10/40 rule is
+The minimum-variance portfolio under the UCITS 5/10/40 limits is
 estimated from the first 250 rows only, so the backtest of rows 251-750
 that follows has no look-ahead.
 

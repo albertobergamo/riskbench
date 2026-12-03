@@ -26,7 +26,7 @@
 
 - [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
   [`ucits_compliance()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
-  : Exact minimum-variance portfolio under the UCITS 5/10/40 rule
+  : Minimum-variance portfolio under the UCITS 5/10/40 rule
 
 ## Validation report
 

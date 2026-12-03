@@ -9,9 +9,9 @@ clipping. Value-at-Risk and expected shortfall (parametric normal and
 historical), rolling one-step-ahead forecasts without look-ahead, and
 backtests: Kupiec and Christoffersen tests with exact and Monte Carlo
 p-values, the CESR/10-788 rule (more than 4 exceptions in 250 days) and
-the Basel traffic-light zones. An exact minimum-variance portfolio under
-the UCITS 5/10/40 issuer limits, and a validation report that ranks
-models by quantile loss.
+the Basel traffic-light zones. A minimum-variance portfolio under the
+UCITS 5/10/40 issuer limits, and a validation report that ranks models
+by quantile loss.
 
 ## See also
 
