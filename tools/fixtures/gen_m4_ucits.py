@@ -2,7 +2,12 @@
 Reference: tools/fixtures/ucits_ref.py (issuer-level branch-and-bound), validated before generation against
 (a) the asset-level branch-and-bound of the Tesi_Trading study (one asset per issuer), (b) brute force over every
 admissible set of large issuers (16-18 issuers, with and without per-asset caps), (c) SCIP on the same support.
-Synthetic covariances only. Run: python gen_m4_ucits.py <out.json>"""
+Synthetic covariances only. Run: python gen_m4_ucits.py <out.json>
+Environment of the current fixture (3 December 2026): Python 3.13.2, numpy 2.5.5, quadprog 0.1.14.
+Root cause of the wrong tight_16issuers_0 in the earlier fixture: ucits_ref.py dropped a node whenever quadprog
+raised on it (_qp returned None, _node returned None, the loop treated the node as infeasible), and on exactly tight
+budgets quadprog rejects feasible relaxations ("constraints are inconsistent"), so the optimal child was lost -- the
+same defect as riskbench's ucits_gmv() (AUDIT O7). Fix: _node retries once with the inequalities widened to 1e-10."""
 import sys, json, hashlib
 from pathlib import Path
 import numpy as np, quadprog

@@ -151,6 +151,10 @@ also publishes AGENTS.md and DESIGN.md as pages (not linked in the navbar); both
 ## 8. Reproduction
 - Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`, `python tools/fixtures/gen_m7_quantile.py <out>`
   (Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1); earlier generators need the Tesi_Trading references.
+  `python tools/fixtures/gen_m4_ucits.py <out>` (regenerated 3 December 2026 with Python 3.13.2, numpy 2.5.5,
+  quadprog 0.1.14, after the 1e-10 retry was added to tools/fixtures/ucits_ref.py; against the previous file every case
+  keeps its support, weights within 5.1e-16 and objectives within 2.7e-15 relative, except tight_16issuers_0, now the
+  oracle optimum). `sha256_generator` hashes gen_m4_ucits.py, `sha256_reference` hashes ucits_ref.py.
   Each fixture records the sha256 of its generator.
 - Check: `_R_CHECK_SYSTEM_CLOCK_=0 Rscript -e 'devtools::document(); devtools::test(); devtools::check(document = FALSE, error_on = "warning")'`.
 - Coverage: `Rscript -e 'print(covr::package_coverage(), group = "filename")'`.

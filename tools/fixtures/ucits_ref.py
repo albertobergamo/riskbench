@@ -39,6 +39,9 @@ def _node(S, upper, A, state, single, max_, aggregate):
     e = np.zeros(m); e[:n] = -(A[state == 1].sum(0) if np.any(state == 1) else 0); e[n:] = -(state == -1).astype(float)
     C.append(e); b.append(-(aggregate + SLACK))
     w = _qp(S, C, b, 1, n, Gn)
+    if w is None:   # retry once widened to 1e-10: a failed solve is not proof of infeasibility (riskbench AUDIT O7)
+        b = [bi - (1e-10 - SLACK) if ci @ ci > 0 and bi < 0 else bi for ci, bi in zip(C, b)]
+        w = _qp(S, C, b, 1, n, Gn)
     return None if w is None else (w, float(w @ S @ w))
 
 def big_share(e, single):
