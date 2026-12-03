@@ -294,6 +294,7 @@ ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
   facet_wrap(~fund, scales = "free") +
   labs(x = "Share of days above the CESR limit", y = "Quantile loss (x 1e4)", colour = "Model",
        shape = NULL) +
+  guides(shape = guide_legend(order = 1), colour = guide_legend(order = 2)) +
   theme_minimal(base_size = 10) + theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
