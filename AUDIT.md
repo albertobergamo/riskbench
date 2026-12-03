@@ -22,17 +22,26 @@ the mutated code raises counts. Mutants are applied one at a time; file checksum
 | M1 `cov_model()` | 14 | 14 | commit 566861d |
 | M2 VaR, ES, `var_forecast()` | 13 | 13 | commit 8738acd |
 | M3 `backtest_var()`, `basel_zone()` | 14 | 14 | commit f793f8a |
-| M4 `ucits_gmv()`, `ucits_compliance()` | 11 | 11 | M4 code review (3 of them through the spec's own error paths) |
+| M4 `ucits_gmv()`, `ucits_compliance()` | 28 | 28 | tools/mutate_m4.R on R/ucits.R at 898b826 (13 on the code before the O7 fix, 15 on the fix), plus 4 equivalent, see below |
 | M5 `validation_report()` | 19 | 19 | commit 15d8181; 11 numeric mutants pretested in Python (tools/fixtures/pretest_m5.py) |
 | M6 vignette, README | – | – | no new code |
 | M7 audit fixes | 10 | 10 | commit c0d0c24 |
 | O1 coverage tests | 2 | 2 | this commit (plus 1 equivalent, see below) |
-| **Total** | **83** | **83** | |
+| **Total** | **100** | **100** | |
 
 Two mutants were declared equivalent in advance and are not counted: in M5, a non-strict exception indicator in the
 quantile loss changes nothing, because u_t = realised_t + var_t = 0 at a tie (the Python pretest confirmed it); in O1,
 deleting the infeasible-root check in `ucits_gmv()` (R/ucits.R:66) changes nothing, because with no incumbent the same
 error is raised after the loop (the run confirmed it: it survived).
+
+The original M4 mutant set (11 mutants, M4 code review) was not recorded; the set in tools/mutate_m4.R (3 December
+2026) replaces it. Declared equivalent in advance: E1, the pre-check at R/ucits.R:251 (the largest attainable total at
+line 263 is never above it, so line 263 rejects every node line 251 rejects); E2, the free issuer a queued node branches
+on (line 109; both children together cover the node's subtree). Declared equivalent after the run: O2 (line 104) and O4
+(line 133). The queue pops its minimum (line 92 `k <- which.min(q_f)`), and an accepted node's `f` is the objective of
+its own relaxation point (lines 267, 293), which line 112 has just found feasible. So at the first acceptance every
+queued bound is >= best_f, line 104 skips every later node for both the original and O2 (best_f > 0), and no child is
+created after it (line 115 `next`), so line 133 only ever compares with best_f = Inf, where O4 is identical.
 
 ## 3. Coverage (covr, test suite)
 | File | Coverage |
