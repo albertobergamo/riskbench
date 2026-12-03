@@ -1,3 +1,12 @@
+# riskbench (development version)
+
+* `ucits_gmv()` now returns the global optimum on exactly tight 5/10/40 budgets (for example 16 issuers, where four
+  exposures at 10% and twelve at 5% are the only feasible pattern). Node relaxations that `quadprog::solve.QP()`
+  rejected as inconsistent were treated as infeasible and dropped, so the result could be suboptimal; the fixture
+  case `tight_16issuers_0` had recorded such a result and now holds the enumeration optimum. Nodes with fixed exposures
+  are solved with equalities; other failed node QPs are retried, queued at the parent's bound or, at a leaf, reported
+  with an error. Checked against full enumeration with tools/validate_ucits_gmv.R (oracle tools/oracle_ucits_gmv.R).
+
 # riskbench 0.2.0
 
 * Case study on daily data from the Kenneth R. French Data Library (US 30 industries, Europe 25 size/value portfolios, 2007-2025): article "Case study: three crises and the CESR rule", data in inst/extdata, reference results in tests/testthat/fixtures/case_study.json.

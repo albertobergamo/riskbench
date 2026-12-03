@@ -211,3 +211,211 @@ test_that("U11 non-finite thresholds are rejected", {
   expect_error(ucits_gmv(sigma20, max = Inf), msg, fixed = TRUE)
   expect_error(ucits_gmv(sigma20, aggregate = NaN), msg, fixed = TRUE)
 })
+
+# Tight 5/10/40 budget with N single-asset issuers: exactly k issuers at `max`,
+# the others at `single`, so the optimum is the best of the C(N, k) vertices.
+tight_sigma <- function(seed, N) {
+  set.seed(seed)
+  B <- matrix(rnorm(N * 3), N, 3)
+  (B %*% diag(c(0.04, 0.02, 0.01)) %*% t(B) + diag(runif(N, 0.01, 0.05))) * 1e-2
+}
+tight_closed_form <- function(sigma, single, cap, k) {
+  N <- nrow(sigma)
+  sets <- utils::combn(N, k)
+  f <- apply(sets, 2, function(s) {
+    w <- rep(single, N)
+    w[s] <- cap
+    sum(w * (sigma %*% w))
+  })
+  list(objective = min(f), large = sets[, which.min(f)])
+}
+
+# Seeds 14, 15, 25, 27, 32: the first five in 1:200 on which the solver before
+# the fix (0c1619a) missed the optimum (30 of 200 seeds were wrong).
+test_that("U12 tight single-asset budgets equal the closed-form vertex optimum", {
+  for (seed in c(14, 15, 25, 27, 32)) {
+    sigma <- tight_sigma(seed, 16)
+    w <- ucits_gmv(sigma)
+    cf <- tight_closed_form(sigma, 0.05, 0.10, 4)
+    e <- attr(w, "exposures")
+    info <- paste("seed", seed)
+    expect_lte(abs(attr(w, "objective") - cf$objective) / cf$objective, 1e-8,
+               label = info)
+    expect_identical(sort(unname(which(e > 0.05 + 1e-9))), sort(cf$large), info = info)
+  }
+})
+
+test_that("U13 twelve single-asset issuers cannot reach the budget", {
+  expect_error(ucits_gmv(tight_sigma(1, 12)), "no portfolio satisfies the constraints",
+               fixed = TRUE)
+})
+
+test_that("U14 a failed node QP is retried, queued or reported, never dropped", {
+  fx <- load_fixture("ucits_gmv.json")
+  cs <- fx$cases$tight_16issuers_0
+  in_opt <- unique(cs$issuers) %in% c("I2", "I3", "I5", "I11")
+  target <- NULL
+  hits <- 0
+  local({
+    local_mocked_bindings(ucits_qp = function(D, d, Amat, bvec, meq, state) {
+      if (is.null(target) && any(state == 1L) && any(state == -1L) &&
+          all(in_opt[state == 1L]) && !any(in_opt[state == 0L])) {
+        target <<- state
+      }
+      if (identical(state, target)) {
+        hits <<- hits + 1
+        stop("mocked solver failure")
+      }
+      quadprog::solve.QP(D, d, Amat, bvec, meq = meq)$solution
+    })
+    w <- run_case(cs)
+    expect_gte(hits, 2)
+    expect_lte(max(abs(as.numeric(w) - cs$weights)), 1e-8)
+    expect_lte(abs(attr(w, "objective") - cs$objective) / cs$objective, 1e-10)
+  })
+  local({
+    local_mocked_bindings(ucits_qp = function(...) stop("mocked solver failure"))
+    sigma21 <- diag(seq(1, 2, length.out = 21)) * 1e-4
+    expect_error(ucits_gmv(sigma21, upper = 0.05),
+                 "quadratic programme failed twice at the leaf node", fixed = TRUE)
+  })
+})
+
+test_that("U15 the post-condition rejects an exposure above max on its own", {
+  sigma20 <- diag(seq(1, 2, length.out = 20)) * 1e-4
+  local({
+    # one issuer at 12% > max, large share 0.12 <= aggregate: only the cap clause fails
+    local_mocked_bindings(ucits_polish = function(S, upper, A, ...)
+      c(0.12, rep(0.88 / 19, 19)))
+    expect_error(ucits_gmv(sigma20),
+                 "numerical failure: returned weights violate the constraints",
+                 fixed = TRUE)
+  })
+})
+
+test_that("U16 ucits_fixed pins issuers at their bound and solves the rest exactly", {
+  # issuers a = {1, 2} at its summed upper bound, b = {3}, c = {4, 5} free;
+  # 4 and 5 hedge 1-3, so exposures >= target would push c above its target.
+  S <- diag(5)
+  S[4, 1:3] <- S[1:3, 4] <- -0.30
+  S[5, 1:3] <- S[1:3, 5] <- -0.35
+  S[4, 5] <- S[5, 4] <- 0.10
+  A <- rbind(c(1, 1, 0, 0, 0), c(0, 0, 1, 0, 0), c(0, 0, 0, 1, 1))
+  upper <- c(0.20, 0.40, 1, 1, 1)
+  U <- as.numeric(A %*% upper)
+  target <- c(0.60, 0.20, 0.20)
+  w <- ucits_fixed(S, upper, A, U, target, c(1L, 0L, 1L))
+  expect_equal(w[1:3], c(0.20, 0.40, 0.20), tolerance = 1e-12)
+  # exact reference: w(t) = w0 + t (e4 - e5), t* = -(u'S w0) / (u'S u), clipped
+  w0 <- c(0.20, 0.40, 0.20, 0, 0.20)
+  u <- c(0, 0, 0, 1, -1)
+  t <- min(max(-sum(u * (S %*% w0)) / sum(u * (S %*% u)), 0), 0.20)
+  expect_lte(max(abs(w - (w0 + t * u))), 1e-10)
+})
+
+# Eight issuers, single 0.10, max 0.20, aggregate 0.40: issuer A (two assets
+# capped at 0.05, so it starts small and is pinned) plus seven single-asset
+# issuers; the budget is exactly tight (two at 0.20, the rest at 0.10).
+tight8 <- function(upper_a = 0.05) {
+  set.seed(3)
+  B <- matrix(rnorm(9 * 2), 9, 2)
+  list(sigma = (B %*% t(B) * 0.02 + diag(runif(9, 0.01, 0.03))) * 1e-2,
+       issuers = c("A", "A", paste0("S", 1:7)),
+       upper = c(upper_a, upper_a, rep(1, 7)))
+}
+run8 <- function(p) ucits_gmv(p$sigma, p$issuers, p$upper, 0.10, 0.20, 0.40)
+
+test_that("U17 exactly tight leaves are solved without the node QP", {
+  p <- tight8()
+  sets <- utils::combn(7, 2)
+  f <- apply(sets, 2, function(s) {
+    w <- c(0.05, 0.05, rep(0.10, 7))
+    w[2 + s] <- 0.20
+    sum(w * (p$sigma %*% w))
+  })
+  local({
+    local_mocked_bindings(ucits_qp = function(...) stop("mocked solver failure"))
+    w <- run8(p)
+    expect_lte(abs(attr(w, "objective") - min(f)) / min(f), 1e-10)
+  })
+})
+
+test_that("U18 a failed fixed-exposure QP falls back to the node relaxation", {
+  p <- tight8(upper_a = 0.10)
+  ref <- run8(p)
+  n <- 9
+  G <- 8
+  calls <- 0
+  local({
+    # non-leaf relaxations fail (the search reaches the tight leaves) and so
+    # does every fixed-exposure QP; leaf relaxations use the real solver
+    local_mocked_bindings(ucits_qp = function(D, d, Amat, bvec, meq, state) {
+      if (nrow(D) < n + G) calls <<- calls + 1
+      if (nrow(D) < n + G || any(state == -1L)) stop("mocked solver failure")
+      quadprog::solve.QP(D, d, Amat, bvec, meq = meq)$solution
+    })
+    w <- run8(p)
+    expect_gt(calls, 0)
+    expect_lte(max(abs(as.numeric(w) - as.numeric(ref))), 1e-8)
+  })
+})
+
+# Seven free single-asset issuers, single 0.15, max 0.30, aggregate 0.60 (not tight).
+loose7 <- function() {
+  set.seed(5)
+  B <- matrix(rnorm(7 * 2), 7, 2)
+  (B %*% t(B) * 0.02 + diag(runif(7, 0.01, 0.03))) * 1e-2
+}
+run7 <- function(sigma) ucits_gmv(sigma, NULL, 1, 0.15, 0.30, 0.60)
+
+test_that("U19 the retry widens the constraints to 1e-10", {
+  sigma <- loose7()
+  ref <- run7(sigma)
+  fails <- 0
+  local({
+    local_mocked_bindings(
+      ucits_max_nodes = function() 2000,
+      ucits_qp = function(D, d, Amat, bvec, meq, state) {
+        if (abs(bvec[length(bvec)] + 0.60 + 1e-11) < 1e-14) {
+          fails <<- fails + 1
+          stop("mocked failure at slack 1e-11")
+        }
+        quadprog::solve.QP(D, d, Amat, bvec, meq = meq)$solution
+      })
+    w <- run7(sigma)
+    expect_gt(fails, 0)
+    expect_lte(max(abs(as.numeric(w) - as.numeric(ref))), 1e-8)
+  })
+})
+
+test_that("U20 failed nodes: queued below a failed root, an error at a child leaf", {
+  sigma <- loose7()
+  ref <- run7(sigma)
+  local({
+    # root and both children fail twice: the children are queued at the root's bound
+    local_mocked_bindings(ucits_qp = function(D, d, Amat, bvec, meq, state) {
+      if (sum(state != -1L) <= 1L) stop("mocked solver failure")
+      quadprog::solve.QP(D, d, Amat, bvec, meq = meq)$solution
+    })
+    w <- run7(sigma)
+    expect_lte(max(abs(as.numeric(w) - as.numeric(ref))), 1e-8)
+  })
+  local({
+    local_mocked_bindings(ucits_max_nodes = function() 2000,
+                          ucits_qp = function(...) stop("mocked solver failure"))
+    expect_error(run7(sigma), "quadratic programme failed twice at the leaf node",
+                 fixed = TRUE)
+  })
+  hits <- 0
+  local({
+    # an all-small root that fails is reported after exactly two attempts
+    local_mocked_bindings(ucits_qp = function(...) {
+      hits <<- hits + 1
+      stop("mocked solver failure")
+    })
+    sigma21 <- diag(seq(1, 2, length.out = 21)) * 1e-4
+    expect_error(ucits_gmv(sigma21, upper = 0.05),
+                 "quadratic programme failed twice at the leaf node", fixed = TRUE)
+  })
+  expect_identical(hits, 2)
+})
