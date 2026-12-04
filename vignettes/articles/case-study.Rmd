@@ -248,17 +248,53 @@ f4_labels <- do.call(rbind, lapply(split(f4, list(f4$fund, f4$variant), drop = T
                model = g$model[1])
   }))
 }))
+# Fixed position of every label (nudge in data units). The default keeps a single name
+# above its point and a combined name below the group. The rows in f4_adj move a label
+# that was drawn on top of another label, or that was clipped by the panel edge.
+f4_labels$nudge_x <- 0
+f4_labels$nudge_y <- 0
+f4_labels$hjust <- 0.5
+f4_labels$vjust <- ifelse(f4_labels$single, -0.9, 1.9)
+f4_adj <- rbind(
+  data.frame(fund = fund_labels[["us30"]], variant = variant_labels[["ew"]], label = "historical",
+             nudge_x = 0.012, nudge_y = 0, hjust = 0, vjust = 0.5),
+  data.frame(fund = fund_labels[["us30"]], variant = variant_labels[["ew"]], label = "ewma",
+             nudge_x = -0.012, nudge_y = 0, hjust = 1, vjust = 0.5),
+  data.frame(fund = fund_labels[["eu25"]], variant = variant_labels[["gmv"]], label = "historical",
+             nudge_x = 0.014, nudge_y = 0, hjust = 0, vjust = 0.5),
+  data.frame(fund = fund_labels[["eu25"]], variant = variant_labels[["gmv"]], label = "ewma",
+             nudge_x = -0.014, nudge_y = 0, hjust = 1, vjust = 0.5),
+  data.frame(fund = fund_labels[["eu25"]], variant = variant_labels[["gmv"]], label = "lw_identity",
+             nudge_x = 0.016, nudge_y = 0, hjust = 0, vjust = 0.5),
+  data.frame(fund = fund_labels[["eu25"]], variant = variant_labels[["gmv"]], label = "rmt_clip",
+             nudge_x = -0.016, nudge_y = 0, hjust = 1, vjust = 0.5),
+  data.frame(fund = fund_labels[["eu25"]], variant = variant_labels[["gmv"]], label = "sample / lw_cc",
+             nudge_x = 0, nudge_y = -0.07, hjust = 0.5, vjust = 1)
+)
+f4_key <- function(d) paste(as.character(d$fund), d$variant, d$label, sep = " | ")
+if (anyDuplicated(f4_key(f4_adj))) stop("duplicated F4 label position", call. = FALSE)
+f4_hit <- match(f4_key(f4_adj), f4_key(f4_labels))
+if (anyNA(f4_hit)) stop("F4 position does not match a label", call. = FALSE)
+f4_labels$nudge_x[f4_hit] <- f4_adj$nudge_x
+f4_labels$nudge_y[f4_hit] <- f4_adj$nudge_y
+f4_labels$hjust[f4_hit] <- f4_adj$hjust
+f4_labels$vjust[f4_hit] <- f4_adj$vjust
+f4_one <- f4_labels[f4_labels$single, ]
+f4_grp <- f4_labels[!f4_labels$single, ]
 ggplot(f4, aes(share, 1e4 * qloss, colour = model, shape = variant)) +
   geom_point(size = 2.2) +
-  geom_text(data = f4_labels[f4_labels$single, ], aes(label = label), size = 2.3, vjust = -0.9,
-            show.legend = FALSE) +
-  geom_text(data = f4_labels[!f4_labels$single, ], aes(label = label), colour = "grey20", size = 2.3,
-            vjust = 1.9, show.legend = FALSE) +
+  geom_text(data = f4_one, aes(label = label), size = 2.3,
+            nudge_x = f4_one$nudge_x, nudge_y = f4_one$nudge_y,
+            hjust = f4_one$hjust, vjust = f4_one$vjust, show.legend = FALSE) +
+  geom_text(data = f4_grp, aes(label = label), colour = "grey20", size = 2.3,
+            nudge_x = f4_grp$nudge_x, nudge_y = f4_grp$nudge_y,
+            hjust = f4_grp$hjust, vjust = f4_grp$vjust, show.legend = FALSE) +
   scale_colour_manual(values = okabe_ito) +
   scale_x_continuous(labels = function(x) paste0(100 * x, "%")) +
   facet_wrap(~fund, scales = "free") +
   labs(x = "Share of days above the CESR limit", y = "Quantile loss (x 1e4)", colour = "Model",
        shape = NULL) +
+  guides(shape = guide_legend(order = 1), colour = guide_legend(order = 2)) +
   theme_minimal(base_size = 10) + theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
