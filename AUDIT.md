@@ -233,10 +233,10 @@ tree (“no incumbent”), not at the root. - R/ucits.R:167, non-finite
 | C20 | article | H1-H6 (exceptions above expected and Kupiec p \< 0.05 everywhere; ewma best qloss; ewma largest and historical smallest CESR share; UCITS variant lower volatility; ewma fewer GFC exceptions than sample) | [`stopifnot()`](https://rdrr.io/r/base/stopifnot.html) in hidden chunks, run on every build of the site | holds |
 | C21 | article | “One reading of F4”: EWMA (lambda 0.94) has a half-life of about 11 trading days | ln 0.5 / ln 0.94 = 11.2; the mechanism is labelled as an interpretation “not tested here” | holds as labelled |
 
-Open (cosmetic): in the Europe panels of F4 the “lw_identity” label
-slightly overlaps the combined label. The site also publishes AGENTS.md
-and DESIGN.md as pages (not linked in the navbar); both are public in
-the repository anyway.
+Closed (cosmetic): F4 label overlap, fixed in PR \#1 (labels placed by
+hand, legend order fixed). Open (cosmetic): the site also publishes
+AGENTS.md and DESIGN.md as pages (not linked in the navbar); both are
+public in the repository anyway.
 
 ## 8. Reproduction
 
