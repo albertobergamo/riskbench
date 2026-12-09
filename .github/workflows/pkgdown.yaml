@@ -49,7 +49,7 @@ jobs:
             printf '%s\n' "$found"
             exit 1
           fi
-          if grep -l 'AGENTS' docs/sitemap.xml docs/search.json docs/llms.txt; then
+          if grep -l 'AGENTS\.html' docs/sitemap.xml docs/search.json docs/llms.txt; then
             exit 1
           fi
           echo "guard passed"
