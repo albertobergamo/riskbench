@@ -8,7 +8,7 @@
 
 **Case study.** Daily data 2007-2025 from the Kenneth R. French Data Library: a US 30-industry fund and a European equity fund, each held with equal weights and as a UCITS 5/10/40 minimum-variance portfolio, backtested with six VaR models. In all four runs every model has more 99% exceptions than expected and EWMA ranks first by quantile loss, yet EWMA spends the most days above the UCITS CESR limit (70-74% of days, against 33-43% for historical simulation). Calibration and ranking answer different questions. The design was committed before the data were downloaded. [Read the case study](https://albertobergamo.github.io/riskbench/articles/case-study.html) · [Website](https://albertobergamo.github.io/riskbench/)
 
-Test coverage 100% and 83 of 83 mutants killed (audit of 26 November 2026, [AUDIT.md](AUDIT.md)).
+Test coverage 100% (covr 4.1.0, 9 December 2026) and 100 of 100 mutants killed ([AUDIT.md](AUDIT.md)).
 
 Companion package: [ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and backtests UCITS 5/10/40
 portfolios; riskbench validates the risk models behind them.

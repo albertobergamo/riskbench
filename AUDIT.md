@@ -44,6 +44,9 @@ queued bound is >= best_f, line 104 skips every later node for both the original
 created after it (line 115 `next`), so line 133 only ever compares with best_f = Inf, where O4 is identical.
 
 ## 3. Coverage (covr, test suite)
+
+covr 4.1.0, 9 December 2026, test suite only. covr 4 counts each branch of a nested conditional. T11 covers `cov_lw_cc()` when the constant-correlation target equals the sample covariance (shrinkage 1). B10 covers `print.riskbench_backtest()` when the CESR count is not a breach.
+
 | File | Coverage |
 |---|---|
 | R/backtest.R | 100.00% |
