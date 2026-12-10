@@ -1,6 +1,6 @@
 # Changelog
 
-## riskbench (development version)
+## riskbench 0.2.2
 
 - Method references with DOIs in DESCRIPTION and the help pages.
 

@@ -1,7 +1,7 @@
 # riskbench
 
 [![R-CMD-check](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml)
-![version](https://img.shields.io/badge/version-0.2.1-blue)[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](https://albertobergamo.github.io/riskbench/LICENSE.md)
+![version](https://img.shields.io/badge/version-0.2.2-blue)[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](https://albertobergamo.github.io/riskbench/LICENSE.md)
 
 ![Rolling count of 99% VaR exceptions over the last 250 forecasts for
 the US 30-industry fund, 2008-2025: EWMA, sample covariance and
