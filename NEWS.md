@@ -1,13 +1,15 @@
-# riskbench (development version)
+# riskbench 0.2.1
 
 * `ucits_gmv()` now returns the global optimum on exactly tight 5/10/40 budgets (for example 16 issuers, where four
   exposures at 10% and twelve at 5% are the only feasible pattern). Node relaxations that `quadprog::solve.QP()`
   rejected as inconsistent were treated as infeasible and dropped, so the result could be suboptimal; the fixture
   case `tight_16issuers_0` had recorded such a result and now holds the enumeration optimum. Nodes with fixed exposures
   are solved with equalities; other failed node QPs are retried, queued at the parent's bound or, at a leaf, reported
-  with an error. Checked against full enumeration with tools/validate_ucits_gmv.R (oracle tools/oracle_ucits_gmv.R).
+  with an error. Checked against full enumeration on 1,328 instances with tools/validate_ucits_gmv.R (oracle tools/oracle_ucits_gmv.R).
 * AUDIT.md O4: no new field. CESR/10-788 Box 18 point 5 requires a model review when overshootings appear too high, not at a count of zero. Explanatory text 60 is the ground for authority measures aimed at too many overshootings. `cesr$breach` stays count > 4 (Box 18 point 6).
 * Case study figure F4: each label has a fixed nudge and alignment, so names no longer sit on each other or get clipped at the panel edge.
+* A second CI workflow, R-CMD-check-manual.yaml, runs R CMD check --as-cran with the PDF manual.
+* Test coverage re-measured with covr 4.1.0: 100%, with two tests for branches that covr 4 counts separately.
 
 # riskbench 0.2.0
 

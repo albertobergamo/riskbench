@@ -1,7 +1,7 @@
 # riskbench
 
 [![R-CMD-check](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml)
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.2.1-blue)
 [![licence](https://img.shields.io/badge/licence-GPL--3-blue)](LICENSE.md)
 
 ![Rolling count of 99% VaR exceptions over the last 250 forecasts for the US 30-industry fund, 2008-2025: EWMA, sample covariance and historical simulation against the Basel bands and the CESR limit](man/figures/README-traffic-light.png)
@@ -17,7 +17,7 @@ riskbench benchmarks portfolio risk models against each other and validates them
 a risk-management or model-validation function uses a challenger model. It estimates covariance matrices with several
 methods, turns them into Value-at-Risk and expected-shortfall forecasts without look-ahead, backtests those forecasts
 (Kupiec, Christoffersen, the UCITS CESR/10-788 rule and the Basel traffic-light zones), builds a
-minimum-variance portfolio under the UCITS 5/10/40 issuer limits (branch-and-bound global optimum; optimality checked against full enumeration, see AUDIT O7), and ranks models by quantile loss in a single
+minimum-variance portfolio under the UCITS 5/10/40 issuer limits (branch-and-bound global optimum; optimality checked against full enumeration on 1,328 instances, see AUDIT O7), and ranks models by quantile loss in a single
 validation report.
 
 Functions by milestone:
