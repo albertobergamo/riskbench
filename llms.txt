@@ -24,8 +24,9 @@ were downloaded. [Read the case
 study](https://albertobergamo.github.io/riskbench/articles/case-study.html)
 · [Website](https://albertobergamo.github.io/riskbench/)
 
-Test coverage 100% and 83 of 83 mutants killed (audit of 26 November
-2026, [AUDIT.md](https://albertobergamo.github.io/riskbench/AUDIT.md)).
+Test coverage 100% (covr 4.1.0, 9 December 2026) and 100 of 100 mutants
+killed
+([AUDIT.md](https://albertobergamo.github.io/riskbench/AUDIT.md)).
 
 Companion package:
 [ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and
