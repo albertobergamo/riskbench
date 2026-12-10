@@ -59,12 +59,12 @@ cov_model(r, "ewma", lambda = 0.97, ridge = 1e-8)
 \references{
 Ledoit, O. and Wolf, M. (2004a). A well-conditioned estimator for
 large-dimensional covariance matrices. \emph{Journal of Multivariate Analysis},
-88(2), 365-411.
+88(2), 365-411. \doi{10.1016/S0047-259X(03)00096-4}
 
 Ledoit, O. and Wolf, M. (2004b). Honey, I shrunk the sample covariance
-matrix. \emph{Journal of Portfolio Management}, 30(4), 110-119.
+matrix. \emph{Journal of Portfolio Management}, 30(4), 110-119. \doi{10.3905/jpm.2004.110}
 
 Laloux, L., Cizeau, P., Bouchaud, J.-P. and Potters, M. (1999). Noise
 dressing of financial correlation matrices. \emph{Physical Review Letters},
-83(7), 1467-1470.
+83(7), 1467-1470. \doi{10.1103/PhysRevLett.83.1467}
 }

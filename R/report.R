@@ -56,7 +56,7 @@
 #'   The print method returns `x` invisibly.
 #' @references
 #' Gneiting, T. (2011). Making and evaluating point forecasts. *Journal of the
-#' American Statistical Association* 106(494), 746-762.
+#' American Statistical Association* 106(494), 746-762. \doi{10.1198/jasa.2011.r10138}
 #' @examples
 #' set.seed(1)
 #' r <- matrix(rnorm(400 * 4, sd = 0.01), 400, 4)

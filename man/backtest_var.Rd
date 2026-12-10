@@ -95,10 +95,10 @@ basel_zone(6)
 }
 \references{
 Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement
-models. \emph{Journal of Derivatives} 3(2), 73-84.
+models. \emph{Journal of Derivatives} 3(2), 73-84. \doi{10.3905/jod.1995.407942}
 
 Christoffersen, P. (1998). Evaluating interval forecasts. \emph{International
-Economic Review} 39(4), 841-862.
+Economic Review} 39(4), 841-862. \doi{10.2307/2527341}
 
 Basel Committee on Banking Supervision (1996). \emph{Supervisory framework for
 the use of "backtesting" in conjunction with the internal models approach to
