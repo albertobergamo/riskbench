@@ -34,6 +34,10 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="riskbench-development-version">riskbench (development version)<a class="anchor" aria-label="anchor" href="#riskbench-development-version"></a></h2>
+<ul><li>Method references with DOIs in DESCRIPTION and the help pages.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="riskbench-021">riskbench 0.2.1<a class="anchor" aria-label="anchor" href="#riskbench-021"></a></h2>
 <ul><li>
 <code><a href="../reference/ucits_gmv.html">ucits_gmv()</a></code> now returns the global optimum on exactly tight 5/10/40 budgets (for example 16 issuers, where four exposures at 10% and twelve at 5% are the only feasible pattern). Node relaxations that <code><a href="https://rdrr.io/pkg/quadprog/man/solve.QP.html" class="external-link">quadprog::solve.QP()</a></code> rejected as inconsistent were treated as infeasible and dropped, so the result could be suboptimal; the fixture case <code>tight_16issuers_0</code> had recorded such a result and now holds the enumeration optimum. Nodes with fixed exposures are solved with equalities; other failed node QPs are retried, queued at the parent’s bound or, at a leaf, reported with an error. Checked against full enumeration on 1,328 instances with tools/validate_ucits_gmv.R (oracle tools/oracle_ucits_gmv.R).</li>

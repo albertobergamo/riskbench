@@ -1,5 +1,9 @@
 # Changelog
 
+## riskbench (development version)
+
+- Method references with DOIs in DESCRIPTION and the help pages.
+
 ## riskbench 0.2.1
 
 - [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
