@@ -1,6 +1,6 @@
 Package: riskbench
 Title: Benchmarking and Validation of Portfolio Risk Models
-Version: 0.2.1
+Version: 0.2.2
 Authors@R: person("Alberto", "Bergamo", email = "albibergamo@gmail.com", role = c("aut", "cre"))
 Description: Benchmarks portfolio risk models against each other and validates them with standard
     backtests, in the way a risk-management or model-validation function uses a challenger model.
