@@ -20,17 +20,17 @@ methods, turns them into Value-at-Risk and expected-shortfall forecasts without 
 minimum-variance portfolio under the UCITS 5/10/40 issuer limits (branch-and-bound global optimum; optimality checked against full enumeration on 1,328 instances, see AUDIT O7), and ranks models by quantile loss in a single
 validation report.
 
-Functions by milestone:
+Functions:
 
-- M1 covariance models: `cov_model()` (sample, exponentially weighted, Ledoit-Wolf towards a scaled identity or
+- Covariance models: `cov_model()` (sample, exponentially weighted, Ledoit-Wolf towards a scaled identity or
   towards constant correlation, random-matrix eigenvalue clipping).
-- M2 VaR, ES and rolling forecasts: `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`,
+- VaR, ES and rolling forecasts: `var_parametric()`, `es_parametric()`, `var_historical()`, `es_historical()`,
   `var_forecast()`.
-- M3 backtests: `backtest_var()` (Kupiec exact and asymptotic, Christoffersen with Monte Carlo p-values, CESR 4/250,
+- Backtests: `backtest_var()` (Kupiec exact and asymptotic, Christoffersen with Monte Carlo p-values, CESR 4/250,
   Basel zones) and `basel_zone()`.
-- M4 portfolio construction: `ucits_gmv()` (issuer-level minimum-variance portfolio under the UCITS 5/10/40
+- Portfolio construction: `ucits_gmv()` (issuer-level minimum-variance portfolio under the UCITS 5/10/40
   rule) and `ucits_compliance()`.
-- M5 validation: `validation_report()` (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set of
+- Validation: `validation_report()` (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set of
   models).
 
 The vignette "A VaR challenger in practice" works through a complete example on synthetic data.
