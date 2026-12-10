@@ -97,5 +97,5 @@ validation_report(r, w, window = 100, models = models, level = 0.95,
 }
 \references{
 Gneiting, T. (2011). Making and evaluating point forecasts. \emph{Journal of the
-American Statistical Association} 106(494), 746-762.
+American Statistical Association} 106(494), 746-762. \doi{10.1198/jasa.2011.r10138}
 }

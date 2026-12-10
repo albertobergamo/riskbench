@@ -1,3 +1,7 @@
+# riskbench (development version)
+
+* Method references with DOIs in DESCRIPTION and the help pages.
+
 # riskbench 0.2.1
 
 * `ucits_gmv()` now returns the global optimum on exactly tight 5/10/40 budgets (for example 16 issuers, where four

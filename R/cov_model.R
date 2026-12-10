@@ -30,14 +30,14 @@
 #' @references
 #' Ledoit, O. and Wolf, M. (2004a). A well-conditioned estimator for
 #' large-dimensional covariance matrices. *Journal of Multivariate Analysis*,
-#' 88(2), 365-411.
+#' 88(2), 365-411. \doi{10.1016/S0047-259X(03)00096-4}
 #'
 #' Ledoit, O. and Wolf, M. (2004b). Honey, I shrunk the sample covariance
-#' matrix. *Journal of Portfolio Management*, 30(4), 110-119.
+#' matrix. *Journal of Portfolio Management*, 30(4), 110-119. \doi{10.3905/jpm.2004.110}
 #'
 #' Laloux, L., Cizeau, P., Bouchaud, J.-P. and Potters, M. (1999). Noise
 #' dressing of financial correlation matrices. *Physical Review Letters*,
-#' 83(7), 1467-1470.
+#' 83(7), 1467-1470. \doi{10.1103/PhysRevLett.83.1467}
 #' @examples
 #' set.seed(1)
 #' r <- matrix(rnorm(60 * 5, sd = 0.01), 60, 5,
