@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/albertobergamo/riskbench/blob/v0.2.1/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/albertobergamo/riskbench/blob/main/DESCRIPTION)
 
 Bergamo A (2026). *riskbench: Benchmarking and Validation of Portfolio
 Risk Models*. R package version 0.2.1,

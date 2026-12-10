@@ -45,29 +45,29 @@ optimality checked against full enumeration on 1,328 instances, see
 AUDIT O7), and ranks models by quantile loss in a single validation
 report.
 
-Functions by milestone:
+Functions:
 
-- M1 covariance models:
+- Covariance models:
   [`cov_model()`](https://albertobergamo.github.io/riskbench/reference/cov_model.md)
   (sample, exponentially weighted, Ledoit-Wolf towards a scaled identity
   or towards constant correlation, random-matrix eigenvalue clipping).
-- M2 VaR, ES and rolling forecasts:
+- VaR, ES and rolling forecasts:
   [`var_parametric()`](https://albertobergamo.github.io/riskbench/reference/var_parametric.md),
   [`es_parametric()`](https://albertobergamo.github.io/riskbench/reference/var_parametric.md),
   [`var_historical()`](https://albertobergamo.github.io/riskbench/reference/var_parametric.md),
   [`es_historical()`](https://albertobergamo.github.io/riskbench/reference/var_parametric.md),
   [`var_forecast()`](https://albertobergamo.github.io/riskbench/reference/var_forecast.md).
-- M3 backtests:
+- Backtests:
   [`backtest_var()`](https://albertobergamo.github.io/riskbench/reference/backtest_var.md)
   (Kupiec exact and asymptotic, Christoffersen with Monte Carlo
   p-values, CESR 4/250, Basel zones) and
   [`basel_zone()`](https://albertobergamo.github.io/riskbench/reference/backtest_var.md).
-- M4 portfolio construction:
+- Portfolio construction:
   [`ucits_gmv()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md)
   (issuer-level minimum-variance portfolio under the UCITS 5/10/40 rule)
   and
   [`ucits_compliance()`](https://albertobergamo.github.io/riskbench/reference/ucits_gmv.md).
-- M5 validation:
+- Validation:
   [`validation_report()`](https://albertobergamo.github.io/riskbench/reference/validation_report.md)
   (forecasts, backtests, CESR/Basel and quantile-loss ranking for a set
   of models).
