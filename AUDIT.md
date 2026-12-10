@@ -2,14 +2,14 @@
 
 26 November 2026. Author: Alberto Bergamo. Reviewer: Claude, independent of the agent that wrote the code (Claude Code).
 State: commit c0d0c24 (M7), the O1 tests (commit 88031df), the publication changes (8350ca7) and the v0.2 showcase
-(section 7). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5.
+(section 7). R 4.5.2 (2025-10-31), aarch64-apple-darwin20, covr 3.6.5; coverage re-measured with covr 4.1.0 on 9 December 2026 (section 3).
 
 ## 1. Summary
 - `R CMD check --as-cran` (devtools, without the PDF manual): 0 errors, 0 warnings, 0 notes. The vignette is rebuilt inside
   the check, so its four guards (G1-G4) hold.
 - Tests: 1625 expectations pass, none skipped.
 - Coverage: 100% of R/ lines (99.53% at M7; the three remaining lines are covered by the O1 tests, section 3).
-- Mutation testing: 83 of 83 counted mutants killed over M1-M7 and O1; 2 equivalent mutants declared in advance (section 2).
+- Mutation testing: 100 of 100 counted mutants killed over M1-M7 and O1; M4 plus 4 equivalent, O1 plus 1 equivalent (section 2).
 - Claims: every claim in DESCRIPTION, README, the vignette and the help pages maps to a test, a fixture or a cited source
   (section 4). Two wordings were corrected during review (section 5, F2 and F5).
 
@@ -44,6 +44,9 @@ queued bound is >= best_f, line 104 skips every later node for both the original
 created after it (line 115 `next`), so line 133 only ever compares with best_f = Inf, where O4 is identical.
 
 ## 3. Coverage (covr, test suite)
+
+covr 4.1.0, 9 December 2026, test suite only. covr 4 counts each branch of a nested conditional. T11 covers `cov_lw_cc()` when the constant-correlation target equals the sample covariance (shrinkage 1). B10 covers `print.riskbench_backtest()` when the CESR count is not a breach.
+
 | File | Coverage |
 |---|---|
 | R/backtest.R | 100.00% |

@@ -151,6 +151,13 @@ test_that("B8 print shows the main sections and returns its argument invisibly",
   expect_output(print(bt2), "not applicable")
 })
 
+test_that("B10 print says no breach when the last 250 days have at most 4 exceptions", {
+  x <- rep(FALSE, 260)
+  bt <- backtest_var(x, 0.99, n_sim = 99)
+  expect_false(bt$cesr$breach)
+  expect_output(print(bt), "no breach")
+})
+
 test_that("B9 block Monte Carlo is identical to the M3 single-matrix computation", {
   # Verbatim copy of the M3 Monte Carlo code (git show HEAD:R/backtest.R at M6).
   m3_reference <- function(x, p, lr_cc, lr_ind, n_sim) {

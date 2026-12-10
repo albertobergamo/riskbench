@@ -143,3 +143,9 @@ test_that("T10 lw_identity returns the sample covariance with shrinkage 0 when i
   expect_identical(as.numeric(s), c(1, 0, 0, 1))
   expect_identical(attr(s, "shrinkage"), 0)
 })
+
+test_that("T11 lw_cc sets shrinkage to 1 when the target equals the sample covariance", {
+  x <- cbind(c(1, -1, 1, -1), c(1, 1, -1, -1))
+  s <- cov_model(x, "lw_cc")
+  expect_identical(attr(s, "shrinkage"), 1)
+})
