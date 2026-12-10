@@ -34,14 +34,30 @@ jobs:
           extra-packages: any::pkgdown, local::.
           needs: website
 
+      - name: Drop AGENTS.md before the site build
+        run: rm -f AGENTS.md
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
+
+      - name: Guard unpublished AGENTS pages
+        run: |
+          ls docs/
+          found=$(find docs -iname 'agents*' || true)
+          if [ -n "$found" ]; then
+            printf '%s\n' "$found"
+            exit 1
+          fi
+          if grep -l 'AGENTS\.html' docs/sitemap.xml docs/search.json docs/llms.txt; then
+            exit 1
+          fi
+          echo "guard passed"
 
       - name: Deploy to GitHub pages 🚀
         if: github.event_name != 'pull_request'
         uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0
         with:
-          clean: false
+          clean: true
           branch: gh-pages
           folder: docs

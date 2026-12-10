@@ -143,7 +143,7 @@ U10 and U11):
 | C21 | article | "One reading of F4": EWMA (lambda 0.94) has a half-life of about 11 trading days | ln 0.5 / ln 0.94 = 11.2; the mechanism is labelled as an interpretation "not tested here" | holds as labelled |
 
 Closed (cosmetic): F4 label overlap, fixed in PR #1 (labels placed by hand, legend order fixed).
-Open (cosmetic): the site also publishes AGENTS.md and DESIGN.md as pages (not linked in the navbar); both are public in the repository anyway.
+Closed (cosmetic): AGENTS.md is no longer published (CI excludes it before the build). DESIGN.md stays published intentionally.
 
 ## 8. Reproduction
 - Fixtures: `python tools/fixtures/gen_m5_report.py <repo> <out>`, `python tools/fixtures/gen_m7_quantile.py <out>`
