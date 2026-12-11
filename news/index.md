@@ -1,5 +1,10 @@
 # Changelog
 
+## riskbench 0.2.3
+
+- README links to files outside the package (LICENSE.md, AUDIT.md) now
+  point to GitHub.
+
 ## riskbench 0.2.2
 
 - Method references with DOIs in DESCRIPTION and the help pages.

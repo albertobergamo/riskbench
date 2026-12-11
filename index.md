@@ -1,7 +1,7 @@
 # riskbench
 
 [![R-CMD-check](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml)
-![version](https://img.shields.io/badge/version-0.2.2-blue)[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](https://albertobergamo.github.io/riskbench/LICENSE.md)
+![version](https://img.shields.io/badge/version-0.2.3-blue)[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](https://github.com/albertobergamo/riskbench/blob/main/LICENSE.md)
 
 ![Rolling count of 99% VaR exceptions over the last 250 forecasts for
 the US 30-industry fund, 2008-2025: EWMA, sample covariance and
@@ -26,7 +26,7 @@ study](https://albertobergamo.github.io/riskbench/articles/case-study.html)
 
 Test coverage 100% (covr 4.1.0, 9 December 2026) and 100 of 100 mutants
 killed
-([AUDIT.md](https://albertobergamo.github.io/riskbench/AUDIT.md)).
+([AUDIT.md](https://github.com/albertobergamo/riskbench/blob/main/AUDIT.md)).
 
 Companion package:
 [ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and
@@ -121,7 +121,7 @@ validation_report(r, w, window = 100, models = models, level = 0.95,
 
 The full audit (mutant table, coverage, and every claim with its
 evidence) is in
-[AUDIT.md](https://albertobergamo.github.io/riskbench/AUDIT.md).
+[AUDIT.md](https://github.com/albertobergamo/riskbench/blob/main/AUDIT.md).
 
 ## Scope and limits
 
