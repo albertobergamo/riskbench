@@ -1,14 +1,14 @@
 # riskbench
 
 [![R-CMD-check](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/albertobergamo/riskbench/actions/workflows/R-CMD-check.yaml)
-![version](https://img.shields.io/badge/version-0.2.2-blue)
-[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](LICENSE.md)
+![version](https://img.shields.io/badge/version-0.2.3-blue)
+[![licence](https://img.shields.io/badge/licence-GPL--3-blue)](https://github.com/albertobergamo/riskbench/blob/main/LICENSE.md)
 
 ![Rolling count of 99% VaR exceptions over the last 250 forecasts for the US 30-industry fund, 2008-2025: EWMA, sample covariance and historical simulation against the Basel bands and the CESR limit](man/figures/README-traffic-light.png)
 
 **Case study.** Daily data 2007-2025 from the Kenneth R. French Data Library: a US 30-industry fund and a European equity fund, each held with equal weights and as a UCITS 5/10/40 minimum-variance portfolio, backtested with six VaR models. In all four runs every model has more 99% exceptions than expected and EWMA ranks first by quantile loss, yet EWMA spends the most days above the UCITS CESR limit (70-74% of days, against 33-43% for historical simulation). Calibration and ranking answer different questions. The design was committed before the data were downloaded. [Read the case study](https://albertobergamo.github.io/riskbench/articles/case-study.html) · [Website](https://albertobergamo.github.io/riskbench/)
 
-Test coverage 100% (covr 4.1.0, 9 December 2026) and 100 of 100 mutants killed ([AUDIT.md](AUDIT.md)).
+Test coverage 100% (covr 4.1.0, 9 December 2026) and 100 of 100 mutants killed ([AUDIT.md](https://github.com/albertobergamo/riskbench/blob/main/AUDIT.md)).
 
 Companion package: [ucitsfolio](https://albertobergamo.github.io/ucitsfolio/) builds and backtests UCITS 5/10/40
 portfolios; riskbench validates the risk models behind them.
@@ -70,7 +70,7 @@ validation_report(r, w, window = 100, models = models, level = 0.95,
 - Mutation testing: deliberate faults are introduced one at a time and the test suite must detect each one.
 - `R CMD check` runs clean.
 
-The full audit (mutant table, coverage, and every claim with its evidence) is in [AUDIT.md](AUDIT.md).
+The full audit (mutant table, coverage, and every claim with its evidence) is in [AUDIT.md](https://github.com/albertobergamo/riskbench/blob/main/AUDIT.md).
 
 ## Scope and limits
 
